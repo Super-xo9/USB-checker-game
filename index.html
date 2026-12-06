@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>USB Shortcut Virus — проверь флешки</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💾</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Neucha&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============ ПАЛИТРА / БАЗА ============ */
+:root{
+  --wood-a:#a9773d; --wood-b:#8a5a2b; --wood-c:#6e421c; --seam:#3f270e;
+  --cream:#f4e7cf; --cream-dim:#c9a06a;
+  --kraft:#c89a5f; --kraft-l:#e2ba7c; --kraft-d:#9a6f3a; --kraft-dd:#7a5528;
+  --paper:#f7f1e3; --paper-d:#e7dcc4; --ink:#2f2417; --ink-soft:#6b5a3f; --ink-mute:#7d6845;
+  --hud-a:#2e1c10; --hud-b:#1c1007; --hud-line:#4a2f16;
+  --amber:#ffb020; --amber-d:#e08900;
+  --red:#ff4438; --red-d:#c92f22; --red-dd:#a12015;
+  --green:#43c963; --green-d:#1f7a38;
+  --blue:#3aa0ff; --blue-d:#1f6fd0; --cyan:#6fe3ff;
+  --note:#ffe66d; --note-ink:#5f4700;
+  --dw:clamp(118px,11vw,156px);
+  --hudH:64px;
+  --f-ui:'Inter',system-ui,sans-serif;
+  --f-disp:'Russo One',sans-serif;
+  --f-serif:'PT Serif',Georgia,serif;
+  --f-hand:'Neucha',cursive;
+  --f-mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scrollbar-gutter:stable;scrollbar-color:#c99a5e #241610;scrollbar-width:thin}
+body{
+  font-family:var(--f-ui);color:var(--cream);background:#1c1007;
+  min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+}
+body.ov-lock{overflow:hidden}
+::selection{background:var(--amber);color:var(--ink)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:#241610;border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c99a5e,#8a5a2b);border-radius:8px;border:3px solid #241610}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#e2ba7c,#a9773d)}
+button{font-family:var(--f-ui);cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+svg.ic{width:22px;height:22px;display:block}
+
+/* ============ ДЕРЕВЯННЫЙ СТОЛ (ФОН) ============ */
+.room-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.wood-base{position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(180deg,transparent 0 166px,rgba(20,8,2,.34) 166px 169px,rgba(255,230,190,.09) 169px 171px,transparent 171px 174px),
+    repeating-linear-gradient(180deg,rgba(255,220,170,.045) 0 174px,rgba(0,0,0,.06) 174px 348px),
+    linear-gradient(104deg,var(--wood-a) 0%,var(--wood-b) 42%,var(--wood-c) 100%);
+}
+.wood-grain{position:absolute;inset:0;width:100%;height:100%;opacity:.5;mix-blend-mode:multiply}
+.wood-fine{position:absolute;inset:0;width:100%;height:100%;opacity:.07}
+.lamp{position:absolute;inset:0;background:radial-gradient(58% 46% at 16% -6%,rgba(255,216,140,.42),rgba(255,190,110,.12) 52%,transparent 72%);animation:lampBreath 9s ease-in-out infinite alternate}
+@keyframes lampBreath{from{opacity:.82}to{opacity:1}}
+.vignette{position:absolute;inset:0;background:radial-gradient(125% 95% at 50% 38%,transparent 52%,rgba(22,10,3,.62) 100%)}
+.stain{position:absolute;width:124px;height:112px;border-radius:50%;border:9px solid rgba(52,25,7,.16);filter:blur(.7px);transform:rotate(-9deg) scaleY(.9)}
+.stain.s1{left:4%;bottom:31%}
+.stain.s2{right:27%;top:12%;width:86px;height:78px;border-width:6px;opacity:.7}
+.stain::after{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(52,25,7,.1)}
+.scratch{position:absolute;height:1px;background:rgba(255,236,200,.13)}
+.scratch.sc1{width:190px;left:12%;top:24%;transform:rotate(19deg)}
+.scratch.sc2{width:130px;right:14%;bottom:18%;transform:rotate(-27deg)}
+
+/* ============ HUD ============ */
+#hud{
+  position:sticky;top:0;z-index:130;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  min-height:var(--hudH);padding:9px 20px;
+  background:linear-gradient(180deg,var(--hud-a),var(--hud-b));
+  border-bottom:1px solid var(--hud-line);
+  box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,176,32,.28);
+  animation:hudIn .55s cubic-bezier(.2,.9,.3,1.1) backwards;
+}
+@keyframes hudIn{from{transform:translateY(-100%);opacity:0}}
+.hud-left{display:flex;align-items:center;gap:12px;min-width:0}
+.hud-logo{width:30px;height:30px;color:var(--amber);filter:drop-shadow(0 0 7px rgba(255,176,32,.55));flex:none}
+.hud-titles{min-width:0}
+.hud-titles h1{font-family:var(--f-disp);font-weight:400;font-size:17px;letter-spacing:.06em;color:var(--cream);white-space:nowrap}
+.hud-titles h1 em{font-style:normal;color:var(--amber)}
+.hud-sub{font-size:11.5px;color:var(--cream-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+.hud-right{display:flex;align-items:center;gap:10px;flex:none}
+.led{background:#140b05;border:1px solid var(--hud-line);border-radius:8px;padding:3px 12px 5px;text-align:center;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,176,32,.06)}
+.led span{display:block;font-size:8.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#c99a5e}
+.led b{font-family:var(--f-disp);font-weight:400;font-size:20px;line-height:1.1;color:var(--amber);text-shadow:0 0 10px rgba(255,176,32,.6)}
+.led b.pop{animation:ledPop .35s}
+@keyframes ledPop{40%{transform:scale(1.3)}}
+.led.low b{color:var(--red);text-shadow:0 0 10px rgba(255,68,56,.6)}
+.hud-btn{display:inline-flex;align-items:center;gap:7px;background:#3a2414;border:1px solid #5a3a1c;color:var(--cream);
+  border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;transition:background .15s,border-color .15s,transform .1s}
+.hud-btn:hover{background:#4a2f16;border-color:var(--amber-d)}
+.hud-btn:active{transform:translateY(1px)}
+.hud-btn svg.ic{width:17px;height:17px}
+.hud-btn.off{color:#9a7a55}
+
+/* ============ СЦЕНА СТОЛА ============ */
+#stage{position:relative;z-index:1}
+#stage.shake{animation:deskShake .3s}
+@keyframes deskShake{20%{transform:translate(3px,-2px)}45%{transform:translate(-3px,2px)}70%{transform:translate(2px,1px)}}
+#desk{
+  position:relative;display:grid;gap:16px 18px;padding:20px 26px 18px;
+  grid-template-columns:minmax(0,1fr) clamp(280px,26vw,340px);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"drives side" "boxes side";
+  min-height:calc(100vh - var(--hudH));max-width:1560px;margin:0 auto;
+}
+.zone-tape{
+  position:absolute;top:-4px;left:10px;z-index:3;transform:rotate(-1.4deg);
+  font-family:var(--f-disp);font-size:10px;letter-spacing:.22em;color:#6b4a1f;
+  background:rgba(242,227,192,.9);padding:5px 16px;
+  clip-path:polygon(2% 0,98% 4%,100% 26%,97% 100%,3% 96%,0 70%);
+  box-shadow:0 3px 6px rgba(20,8,2,.3);pointer-events:none;
+}
+
+/* --- зона флешек --- */
+#driveZone{grid-area:drives;position:relative;min-height:280px;padding-top:22px}
+.plaque{
+  position:absolute;top:-2px;right:8px;z-index:3;padding:5px 14px;border-radius:4px;
+  background:linear-gradient(160deg,#d8b06a,#a87c3e 55%,#c49a55);
+  border:1px solid #7a5528;box-shadow:0 3px 6px rgba(20,8,2,.4),inset 0 1px 0 rgba(255,240,200,.6);
+  font-family:var(--f-disp);font-size:8.5px;letter-spacing:.18em;color:#5a3c10;text-shadow:0 1px 0 rgba(255,240,200,.45);
+}
+.plaque::before,.plaque::after{content:"";position:absolute;top:50%;width:4px;height:4px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f5e0b0,#6b4a1f);transform:translateY(-50%)}
+.plaque::before{left:4px}.plaque::after{right:4px}
+#drives{
+  position:relative;height:100%;display:grid;grid-template-columns:repeat(5,1fr);
+  gap:10px 6px;align-items:center;justify-items:center;padding:8px 2px;
+}
+.drive{
+  position:relative;width:var(--dw);background:none;border:0;padding:6px 2px;
+  transform:translate(var(--dx),var(--dy)) rotate(var(--rot));
+  transition:transform .18s ease;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;
+  animation:driveIn .55s cubic-bezier(.25,1.2,.4,1) backwards;animation-delay:var(--d);
+}
+@keyframes driveIn{
+  0%{opacity:0;transform:translate(var(--dx),calc(var(--dy) - 34px)) rotate(calc(var(--rot) - 12deg)) scale(.6)}
+  70%{opacity:1;transform:translate(var(--dx),calc(var(--dy) + 4px)) rotate(var(--rot)) scale(1.05)}
+  100%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1)}
+}
+.drive:hover{transform:translate(var(--dx),calc(var(--dy) - 5px)) rotate(0deg) scale(1.06);z-index:4}
+.drive:active{cursor:grabbing}
+.drive.dragging{opacity:.32}
+.usb{display:flex;height:calc(var(--dw)*.31);filter:drop-shadow(0 6px 5px rgba(20,8,2,.45));transition:filter .2s}
+.drive:hover .usb{filter:drop-shadow(0 13px 9px rgba(20,8,2,.5))}
+.usb-plug{flex:none;width:25%;border-radius:3px 0 0 3px;border:1px solid #6d7178;border-right:0;
+  background:
+    radial-gradient(circle at 32% 50%,#565a62 0 2.3px,transparent 2.9px),
+    radial-gradient(circle at 68% 50%,#565a62 0 2.3px,transparent 2.9px),
+    linear-gradient(180deg,#eceef0,#b9bcc2 46%,#8f939b);
+}
+.usb-body{position:relative;flex:1;border-radius:3px 5px 5px 3px;border:1px solid rgba(0,0,0,.4);
+  background:linear-gradient(160deg,var(--c1),var(--c2));overflow:hidden}
+.usb-body::before{content:"";position:absolute;left:7%;top:22%;bottom:22%;width:12%;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 5px);border-radius:2px}
+.usb-body::after{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0));border-radius:inherit}
+.usb-led{position:absolute;left:24%;top:50%;width:5px;height:5px;border-radius:50%;transform:translateY(-50%);
+  background:var(--ac);box-shadow:0 0 6px var(--ac);opacity:.85}
+.drive:hover .usb-led,.drive.blink .usb-led{animation:ledBlink .8s infinite}
+@keyframes ledBlink{0%,100%{opacity:1;box-shadow:0 0 9px var(--ac)}50%{opacity:.25;box-shadow:none}}
+.usb-sticker{position:absolute;right:5%;top:50%;transform:translateY(-50%) rotate(-1.5deg);width:52%;
+  background:#fbf7ec;border-radius:2px;padding:1px 4px 2px;box-shadow:0 1px 2px rgba(0,0,0,.35);text-align:left;line-height:1.15}
+.usb-sticker i{display:block;font-style:normal;font-size:6.5px;font-weight:600;letter-spacing:.06em;color:var(--ink-mute);
+  text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.usb-sticker b{font-size:calc(var(--dw)*.075);font-weight:800;color:var(--ink)}
+.usb-sticker em{font-style:normal;font-size:calc(var(--dw)*.062);font-weight:600;color:var(--ink-mute);margin-left:3px}
+.usb-tail{flex:none;width:9%;border-radius:0 7px 7px 0;border:1px solid rgba(0,0,0,.45);border-left:0;position:relative;
+  background:linear-gradient(160deg,var(--c2),#151009)}
+.usb-tail::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;
+  transform:translate(-50%,-50%);background:#140b05;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.15)}
+.drive.coach::after{content:"";position:absolute;inset:-4px;border:2px solid var(--amber);border-radius:14px;animation:coachPulse 1.4s infinite;pointer-events:none}
+.drive.coach::before{content:"начни здесь ↓";position:absolute;top:-24px;left:50%;transform:translateX(-50%) rotate(-3deg);
+  font-family:var(--f-hand);font-size:14px;color:var(--amber);background:var(--hud-b);padding:1px 9px;border-radius:8px;white-space:nowrap;z-index:5}
+@keyframes coachPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,176,32,.5)}50%{opacity:.5;box-shadow:0 0 0 7px rgba(255,176,32,0)}}
+.slot{width:var(--dw);height:calc(var(--dw)*.31 + 12px);border:2px dashed rgba(244,231,207,.26);border-radius:11px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;animation:slotIn .4s backwards}
+@keyframes slotIn{from{opacity:0;transform:scale(.8)}}
+.slot-mark{font-size:19px;font-weight:800;line-height:1}
+.slot-mark.ok{color:rgba(67,201,99,.75)}
+.slot-mark.bad{color:rgba(255,68,56,.8)}
+.slot-num{font-size:9px;color:rgba(244,231,207,.45);font-weight:600}
+
+/* --- коробки --- */
+#boxZone{grid-area:boxes;position:relative;display:flex;flex-direction:column;padding-top:24px}
+.boxes-row{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:clamp(26px,5vw,64px);padding:6px 0 2px}
+.box{position:relative;width:clamp(200px,23vw,268px);aspect-ratio:27/20;perspective:640px;transition:transform .18s;animation:boxIn .6s .25s cubic-bezier(.25,1.2,.4,1) backwards}
+@keyframes boxIn{from{opacity:0;transform:translateY(40px) scale(.85)}}
+.box-shadow{position:absolute;left:4%;right:2%;bottom:-7px;height:16px;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(15,6,1,.42),transparent 70%);filter:blur(3px)}
+.flap{position:absolute;background:linear-gradient(180deg,var(--kraft-l),var(--kraft));border:1px solid var(--kraft-dd);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+.f-back{left:9%;right:13%;top:1%;height:25%;border-radius:3px 3px 0 0;transform-origin:bottom center;transform:rotateX(26deg);
+  background:linear-gradient(180deg,var(--kraft-l),var(--kraft-d))}
+.f-left{left:-1%;top:7%;width:15%;height:24%;transform-origin:bottom right;transform:rotate(-14deg);clip-path:polygon(18% 0,100% 8%,100% 100%,0 88%);border-radius:3px}
+.f-right{right:3%;top:7%;width:15%;height:24%;transform-origin:bottom left;transform:rotate(14deg);clip-path:polygon(0 8%,82% 0,100% 88%,0 100%);border-radius:3px}
+.box-mouth{position:absolute;left:5%;right:9%;top:22%;height:22%;clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,#221105,#070301 78%);box-shadow:inset 0 5px 9px rgba(0,0,0,.9)}
+.box-mouth::after{content:"";position:absolute;inset:0;background:var(--flash,transparent);opacity:0}
+.box.flash-ok .box-mouth::after{--flash:rgba(67,201,99,.55);animation:mouthFlash .55s}
+.box.flash-bad .box-mouth::after{--flash:rgba(255,68,56,.55);animation:mouthFlash .55s}
+@keyframes mouthFlash{15%{opacity:1}100%{opacity:0}}
+.box-front{position:absolute;left:0;right:8%;top:42%;bottom:5%;border-radius:2px 3px 7px 7px;
+  border:1px solid var(--kraft-dd);border-top:0;
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 3px,transparent 3px 7px),
+    linear-gradient(180deg,var(--kraft) 0%,var(--kraft-d) 88%,var(--kraft-dd));
+  box-shadow:inset 0 1px 0 rgba(255,235,190,.35),inset -8px 0 14px rgba(0,0,0,.12)}
+.box-front::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 3px,rgba(255,235,190,.14) 3px 6px)}
+.box-side{position:absolute;right:0;width:9%;top:43.5%;bottom:6.5%;transform:skewY(-7deg);transform-origin:top left;
+  background:linear-gradient(180deg,var(--kraft-d),var(--kraft-dd));border:1px solid #5f4118;border-left:0;border-radius:0 3px 5px 0}
+.box-tape{position:absolute;left:0;right:0;top:12%;height:11%;opacity:.92;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#boxHealthy .box-tape{background:linear-gradient(180deg,rgba(67,201,99,.9),rgba(31,122,56,.92))}
+#boxInfected .box-tape{background:repeating-linear-gradient(45deg,var(--amber) 0 11px,#241a10 11px 22px)}
+.box-label{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%) rotate(-1.4deg);
+  background:#fbf7ec;border:1px solid rgba(47,36,23,.2);border-radius:3px;padding:5px 12px 6px;text-align:center;
+  box-shadow:0 3px 6px rgba(0,0,0,.3);white-space:nowrap}
+.box-label b{display:block;font-family:var(--f-disp);font-weight:400;font-size:clamp(12px,1.35vw,15px);letter-spacing:.03em}
+#boxHealthy .box-label b{color:var(--green-d)}
+#boxInfected .box-label b{color:var(--red-d)}
+.box-label i{display:block;font-style:normal;font-size:8px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);margin-top:1px}
+.box-count{position:absolute;top:-11px;right:-9px;z-index:3;min-width:34px;height:34px;padding:0 6px;border-radius:17px;
+  display:flex;align-items:center;justify-content:center;background:var(--hud-b);border:2px solid var(--cream);
+  font-family:var(--f-disp);font-size:16px;color:var(--amber);box-shadow:0 4px 8px rgba(0,0,0,.45)}
+.box-count.pop{animation:ledPop .4s}
+.box.drop-ready{transform:translateY(-2px)}
+#boxHealthy.drop-ready{filter:drop-shadow(0 0 12px rgba(67,201,99,.45))}
+#boxInfected.drop-ready{filter:drop-shadow(0 0 12px rgba(255,68,56,.45))}
+.box.drop-hot{transform:translateY(-6px) scale(1.04)}
+#boxHealthy.drop-hot{filter:drop-shadow(0 0 22px rgba(67,201,99,.8))}
+#boxInfected.drop-hot{filter:drop-shadow(0 0 22px rgba(255,68,56,.8))}
+.box.drop-hot .f-back{transform:rotateX(64deg)}
+.box.drop-hot .f-left{transform:rotate(-38deg)}
+.box.drop-hot .f-right{transform:rotate(38deg)}
+.box.gulp{animation:boxGulp .45s}
+@keyframes boxGulp{28%{transform:scaleY(.93) scaleX(1.04)}60%{transform:scaleY(1.04) scaleX(.98)}}
+.box.gulp .f-back{animation:flapGulp .45s}
+@keyframes flapGulp{30%{transform:rotateX(6deg)}65%{transform:rotateX(48deg)}}
+.float-score{position:absolute;top:-16px;left:50%;z-index:5;font-family:var(--f-disp);font-size:21px;pointer-events:none;
+  text-shadow:0 2px 4px rgba(0,0,0,.6);animation:floatUp 1s forwards}
+.float-score.ok{color:var(--green)}
+.float-score.bad{color:var(--red)}
+@keyframes floatUp{from{opacity:0;transform:translate(-50%,8px) scale(.6)}25%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
+.box-hint{text-align:center;font-size:11px;color:var(--cream);opacity:.85;margin-top:9px;text-shadow:0 1px 3px rgba(20,8,2,.8)}
+.pencil{position:absolute;left:6px;bottom:16px;width:138px;transform:rotate(-21deg);filter:drop-shadow(0 5px 4px rgba(20,8,2,.4));pointer-events:none}
+
+/* --- бумажный уголок: газета + стикер --- */
+#side{grid-area:side;display:flex;flex-direction:column;gap:16px;padding-top:6px;min-width:0}
+.paper{
+  position:relative;background:var(--paper);color:var(--ink);padding:15px 16px 13px;border-radius:2px;
+  transform:rotate(-2.1deg);cursor:pointer;transition:transform .2s;
+  box-shadow:0 15px 26px rgba(20,8,2,.42),0 3px 6px rgba(20,8,2,.3),inset 0 1px 0 #fff;
+  animation:paperIn .6s .4s cubic-bezier(.25,1.2,.4,1) backwards;
+}
+@keyframes paperIn{from{opacity:0;transform:rotate(-8deg) translateY(-34px)}}
+.paper:hover{transform:rotate(-.7deg) translateY(-3px) scale(1.015)}
+.paper::before{content:"";position:absolute;top:-9px;left:26px;width:72px;height:19px;transform:rotate(-5deg);
+  background:rgba(255,224,150,.62);box-shadow:0 2px 4px rgba(20,8,2,.2);border-left:1px dashed rgba(160,120,40,.4);border-right:1px dashed rgba(160,120,40,.4)}
+.paper .clip{position:absolute;top:-12px;right:24px;width:22px;height:42px;transform:rotate(9deg);filter:drop-shadow(0 2px 2px rgba(20,8,2,.35))}
+.paper-kicker{font-size:8px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute);
+  border-bottom:1px solid #d8ccb4;padding-bottom:4px;margin-bottom:6px}
+.paper-head{font-family:var(--f-serif);font-weight:700;font-size:19px;line-height:1.08;color:#241a10}
+.paper-head::after{content:"";display:block;width:62%;height:3px;background:var(--red-d);opacity:.75;border-radius:2px;transform:rotate(-.5deg);margin-top:4px}
+.paper-body{columns:2;column-gap:11px;font-family:var(--f-serif);font-size:7px;line-height:1.46;color:#3a2d1d;text-align:justify;hyphens:auto;margin-top:7px}
+.paper-body p{margin-bottom:4px;break-inside:avoid-column}
+.read-chip{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:10.5px;font-weight:600;color:#8a5a00;
+  background:#ffe9c2;border:1px solid #e0b878;border-radius:999px;padding:4px 11px;transition:background .15s}
+.paper:hover .read-chip{background:#ffdf9e}
+.paper-scribble{position:absolute;bottom:9px;right:12px;font-family:var(--f-hand);font-size:13px;color:var(--red-d);transform:rotate(-4deg);pointer-events:none}
+.sticky{
+  position:relative;background:linear-gradient(180deg,var(--note),#f2cf3a);color:var(--note-ink);
+  padding:15px 15px 13px;transform:rotate(1.6deg);box-shadow:0 11px 19px rgba(20,8,2,.36);
+  font-family:var(--f-hand);font-size:15.5px;line-height:1.32;transition:transform .2s;
+  animation:paperIn .55s .55s cubic-bezier(.25,1.2,.4,1) backwards;
+}
+.sticky:hover{transform:rotate(.5deg)}
+.sticky::before{content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%) rotate(2deg);width:64px;height:17px;
+  background:rgba(255,236,180,.65);box-shadow:0 2px 3px rgba(20,8,2,.18)}
+.sticky b{font-size:17px}
+
+/* ============ ПРИЗРАКИ (drag / fly) ============ */
+.drag-ghost,.fly-ghost{position:fixed;z-index:95;margin:0;pointer-events:none;animation:none!important;transition:none!important}
+.drag-ghost{filter:drop-shadow(0 18px 16px rgba(10,4,0,.55))}
+.fly-ghost{z-index:140}
+.drag-ghost .usb,.fly-ghost .usb{filter:none}
+
+/* ============ ТОСТЫ ============ */
+#toasts{position:fixed;top:calc(var(--hudH) + 12px);right:14px;z-index:200;display:flex;flex-direction:column;gap:9px;width:min(370px,calc(100vw - 24px));pointer-events:none}
+.toast{display:flex;gap:11px;background:rgba(32,18,10,.96);border:1px solid var(--hud-line);border-left-width:4px;border-radius:10px;
+  padding:10px 13px;box-shadow:0 14px 30px rgba(0,0,0,.55);animation:toastIn .28s cubic-bezier(.25,1.2,.4,1)}
+.toast.ok{border-left-color:var(--green)}
+.toast.bad{border-left-color:var(--red)}
+.toast.info{border-left-color:var(--amber)}
+.toast.out{animation:toastOut .3s forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(40px)}}
+.toast-ico{font-size:19px;line-height:1.2;flex:none}
+.toast-t{font-size:13px;font-weight:800;color:var(--cream)}
+.toast.ok .toast-t{color:var(--green)}
+.toast.bad .toast-t{color:var(--red)}
+.toast-b{font-size:11.5px;line-height:1.45;color:#d8c2a0;margin-top:2px}
+
+/* ============ ОВЕРЛЕИ ============ */
+.overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:calc(var(--hudH) + 14px) 14px 16px;
+  background:radial-gradient(85% 85% at 50% 42%,rgba(30,16,6,.48),rgba(10,4,1,.78));animation:ovIn .2s}
+.overlay.open{display:flex}
+@keyframes ovIn{from{opacity:0}}
+#endOv{z-index:120}
+.ov-panel{animation:panelIn .3s cubic-bezier(.25,1.2,.4,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(26px) scale(.94)}}
+.ov-close{position:absolute;top:10px;right:10px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid rgba(244,231,207,.3);
+  background:rgba(28,16,7,.85);color:var(--cream);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.ov-close:hover{background:var(--red-d)}
+
+/* --- проводник --- */
+.win{position:relative;display:flex;flex-direction:column;width:min(940px,96vw);height:min(660px,calc(100dvh - var(--hudH) - 30px));
+  background:#f6f1e6;color:var(--ink);border-radius:13px;border:1px solid #d8ccb4;overflow:hidden;
+  box-shadow:0 34px 90px rgba(0,0,0,.65)}
+.win.swap .win-body{animation:swapIn .22s}
+@keyframes swapIn{from{opacity:.25;transform:translateX(14px)}}
+.win-title{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#2e1d12,#241610);color:var(--cream);flex:none}
+.win-title .ic{width:19px;height:19px;color:var(--amber);flex:none}
+.win-title-txt{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.win-num{flex:none;font-size:10.5px;font-weight:700;color:var(--amber);border:1px solid rgba(255,176,32,.5);border-radius:999px;padding:2px 9px}
+.win-led{flex:none;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 7px var(--cyan);animation:ledBlink 1.1s infinite}
+.win-title .ov-close{position:static;margin-left:auto;flex:none;width:28px;height:28px}
+.win-toolbar{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#efe7d6;border-bottom:1px solid #ddd0b8;flex:none;flex-wrap:wrap}
+.tool-btn{width:30px;height:30px;flex:none;border-radius:8px;border:1px solid #cbbd9f;background:#fbf7ec;color:#6b4a1f;font-size:15px;font-weight:700;transition:background .15s}
+.tool-btn:hover:not(:disabled){background:#ffe9c2;border-color:var(--amber-d)}
+.tool-btn:disabled{opacity:.4;cursor:default}
+.crumbs{flex:1;display:flex;align-items:center;gap:4px;min-width:120px;overflow:hidden;white-space:nowrap}
+.crumb{background:none;border:0;font-size:12.5px;font-weight:600;color:#6b4a1f;padding:3px 5px;border-radius:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.crumb:hover{background:#ffe9c2}
+.crumb-sep{color:#b09a72;font-size:12px}
+.hid-chip{font-size:10.5px;font-weight:700;color:#8a5a00;background:#ffe9c2;border:1px solid #e0b878;border-radius:999px;padding:2px 8px}
+.switch{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;flex:none}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch .track{position:relative;width:36px;height:20px;border-radius:999px;background:#cbbd9f;transition:background .18s;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);flex:none}
+.switch .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .18s}
+.switch input:checked + .track{background:var(--amber-d)}
+.switch input:checked + .track .knob{transform:translateX(16px)}
+.switch input:focus-visible + .track{outline:2px solid var(--amber);outline-offset:2px}
+.sw-label{font-size:12.5px;font-weight:700;color:var(--ink)}
+.win-body{flex:1;display:flex;min-height:0}
+.filepane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.filehead,.frow{display:grid;grid-template-columns:26px minmax(0,1fr) 118px 86px;gap:9px;align-items:center}
+.filehead{padding:6px 14px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute);border-bottom:1px solid #ddd0b8;flex:none}
+.filehead .col-size{text-align:right}
+.filelist{flex:1;min-height:0;overflow-y:auto;padding:5px 7px;scrollbar-color:#c99a5e #efe7d6}
+.filelist::-webkit-scrollbar-track{background:#efe7d6}
+.filelist::-webkit-scrollbar-thumb{border-color:#efe7d6}
+.frow{width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:7px 8px;transition:background .12s;user-select:none;-webkit-user-select:none}
+.frow:hover{background:#eee4cf}
+.frow.sel{background:#e3edff;border-color:#9cc0ff}
+.frow.hid{opacity:.6}
+.frow .ic{width:22px;height:22px}
+.fname{font-size:12.8px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fname .noname{font-weight:400;color:var(--ink-mute)}
+.hid-tag{font-size:9px;font-weight:700;color:#8a5a00;background:#f3e2b8;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.ftype{font-size:11.5px;color:var(--ink-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsize{font-family:var(--f-mono);font-size:11px;color:var(--ink-soft);text-align:right;white-space:nowrap}
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:9px;padding:36px 16px;color:var(--ink-mute);font-size:13px;text-align:center}
+.empty-state .ic{width:42px;height:42px;opacity:.45}
+.details{width:280px;flex:none;border-left:1px solid #ddd0b8;background:#fbf7ec;padding:14px;overflow-y:auto;scrollbar-color:#c99a5e #fbf7ec}
+.details::-webkit-scrollbar-track{background:#fbf7ec}
+.details::-webkit-scrollbar-thumb{border-color:#fbf7ec}
+.det-empty{border:2px dashed #d8ccb4;border-radius:10px;padding:18px 13px;font-size:12px;line-height:1.55;color:var(--ink-mute);text-align:center}
+.det-head{display:flex;gap:10px;align-items:flex-start}
+.det-head .ic{width:34px;height:34px;flex:none}
+.det-name{font-size:13.5px;font-weight:800;word-break:break-word;line-height:1.3}
+.det-kind{font-size:11.5px;color:var(--ink-mute);margin-top:2px}
+.det-chips{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}
+.chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 9px;border:1px solid}
+.chip.mut{color:var(--ink-soft);border-color:#cbbd9f;background:#f1ead9}
+.chip.warn{color:#8a5a00;border-color:#e0b878;background:#ffe9c2}
+.chip.bad{color:var(--red-dd);border-color:#ff9d94;background:#ffe1de}
+.chip.ok{color:var(--green-d);border-color:#9fdcae;background:#e1f5e6}
+.chip.info{color:var(--blue-d);border-color:#a9ccf5;background:#e3edff}
+.det-row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px dashed #e2d7bf}
+.det-row span{color:var(--ink-mute)}
+.det-row b{font-weight:700;color:var(--ink);text-align:right;word-break:break-word}
+.det-target{font-family:var(--f-mono);font-size:11px;line-height:1.55;background:#241610;color:var(--amber);
+  padding:9px 11px;border-radius:8px;border-left:3px solid var(--red);white-space:pre-wrap;word-break:break-all;margin:10px 0}
+.det-note{font-size:11.5px;line-height:1.55;color:var(--ink-soft);margin-top:10px}
+.det-open{width:100%;margin-top:12px;padding:8px;border:0;border-radius:8px;background:#3a2414;color:var(--cream);font-size:12px;font-weight:700;transition:background .15s}
+.det-open:hover{background:#5a3a1c}
+.win-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;background:#efe7d6;border-top:1px solid #ddd0b8;flex:none;flex-wrap:wrap}
+.foot-nav{display:flex;align-items:center;gap:8px}
+.foot-meta{font-size:11.5px;font-weight:600;color:#6b4a1f}
+.foot-actions{display:flex;gap:10px;margin-left:auto}
+.sort-btn{border:0;border-radius:10px;padding:11px 19px;font-size:14.5px;font-weight:800;color:#fff;letter-spacing:.01em;
+  transition:filter .13s,transform .1s,box-shadow .1s}
+.sort-btn.healthy{background:var(--green-d);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 0 #14522a}
+.sort-btn.infected{background:var(--red-d);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 0 #7d150e}
+.sort-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.sort-btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 0 rgba(0,0,0,.4)}
+
+/* --- читалка новости --- */
+.reader{position:relative;width:min(700px,94vw);max-height:calc(100dvh - var(--hudH) - 30px);display:flex;flex-direction:column;
+  background:var(--paper);color:var(--ink);border-radius:4px;box-shadow:0 34px 90px rgba(0,0,0,.65),inset 0 1px 0 #fff}
+.reader-scroll{overflow-y:auto;padding:28px 34px 30px;scrollbar-color:#c99a5e #efe7d6}
+.reader-scroll::-webkit-scrollbar-track{background:#efe7d6}
+.reader-scroll::-webkit-scrollbar-thumb{border-color:#efe7d6}
+.reader .paper-kicker{font-size:10px;margin-bottom:9px}
+.reader h2{font-family:var(--f-serif);font-size:31px;line-height:1.08;color:#241a10}
+.reader h2::after{content:"";display:block;width:190px;max-width:60%;height:4px;background:var(--red-d);opacity:.75;border-radius:2px;transform:rotate(-.5deg);margin:8px 0 0}
+.reader-byline{font-family:var(--f-serif);font-style:italic;font-size:12.5px;color:var(--ink-mute);margin:9px 0 15px;border-bottom:1px solid #d8ccb4;padding-bottom:11px}
+.reader-body p{font-family:var(--f-serif);font-size:16px;line-height:1.66;margin-bottom:13px;text-align:justify;hyphens:auto}
+.reader-body mark{background:linear-gradient(180deg,transparent 22%,rgba(255,214,90,.85) 22% 88%,transparent 88%);color:inherit;padding:0 2px;font-weight:700}
+.reader-scribble{font-family:var(--f-hand);font-size:19px;color:var(--red-d);transform:rotate(-1.5deg);text-align:right;margin-top:6px}
+
+/* --- справка --- */
+.help{position:relative;width:min(560px,94vw);max-height:calc(100dvh - var(--hudH) - 30px);overflow-y:auto;
+  background:linear-gradient(180deg,#2e1d12,#1e1208);border:1px solid var(--hud-line);border-radius:14px;
+  padding:24px 24px 22px;box-shadow:0 34px 90px rgba(0,0,0,.65);scrollbar-color:#c99a5e #241610}
+.help h2{font-family:var(--f-disp);font-weight:400;font-size:19px;color:var(--amber);letter-spacing:.05em;margin-bottom:8px}
+.help-lead{font-size:13px;line-height:1.55;color:var(--cream);margin-bottom:15px}
+.sign-grid{display:flex;flex-direction:column;gap:9px;margin-bottom:13px}
+.sign{display:flex;gap:12px;align-items:flex-start;background:rgba(255,176,32,.06);border:1px solid var(--hud-line);border-radius:10px;padding:10px 12px}
+.sign .ic{width:27px;height:27px;flex:none;margin-top:2px}
+.sign b{display:block;font-size:12.5px;color:var(--cream)}
+.sign span{font-size:11.5px;line-height:1.5;color:#d8c2a0}
+.help-note{font-size:11.5px;line-height:1.55;color:var(--cream-dim);border-left:3px solid var(--green);padding:2px 0 2px 11px;margin-bottom:14px}
+.help-keys{font-size:11px;line-height:1.7;color:#d8c2a0;margin-bottom:14px}
+.help-keys kbd{font-family:var(--f-mono);font-size:10px;background:#3a2414;border:1px solid #5a3a1c;border-radius:5px;padding:1px 6px;color:var(--amber)}
+.score-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.help-go{width:100%;border:0;border-radius:10px;padding:12px;font-size:14.5px;font-weight:800;color:var(--ink);
+  background:linear-gradient(180deg,#ffc44d,var(--amber-d));box-shadow:0 4px 0 #9c6200;transition:filter .13s,transform .1s}
+.help-go:hover{filter:brightness(1.07)}
+.help-go:active{transform:translateY(2px);box-shadow:0 1px 0 #9c6200}
+
+/* --- финал --- */
+.end{position:relative;width:min(560px,94vw);max-height:calc(100dvh - var(--hudH) - 30px);overflow-y:auto;
+  background:var(--paper);color:var(--ink);border-radius:6px;padding:26px 28px 24px;
+  box-shadow:0 34px 90px rgba(0,0,0,.65),inset 0 1px 0 #fff;scrollbar-color:#c99a5e #efe7d6}
+.end::-webkit-scrollbar-track{background:#efe7d6}
+.end::-webkit-scrollbar-thumb{border-color:#efe7d6}
+.end-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+.end h2{font-family:var(--f-disp);font-weight:400;font-size:31px;color:#241a10;letter-spacing:.03em}
+.end-acc{font-size:12px;font-weight:700;color:var(--ink-mute);margin-top:3px}
+.stamp{flex:none;font-family:var(--f-disp);font-size:15px;letter-spacing:.16em;padding:9px 15px;border:3px double;border-radius:7px;
+  transform:rotate(7deg);opacity:.9;animation:stampIn .45s .25s cubic-bezier(.25,1.4,.4,1) backwards}
+@keyframes stampIn{from{opacity:0;transform:rotate(16deg) scale(2)}}
+.stamp.g{color:var(--green-d);border-color:var(--green-d)}
+.stamp.a{color:#b06e00;border-color:#b06e00}
+.stamp.r{color:var(--red-d);border-color:var(--red-d)}
+.end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#efe7d6;border:1px solid #ddd0b8;border-radius:10px;padding:11px 8px;text-align:center}
+.stat b{display:block;font-family:var(--f-disp);font-weight:400;font-size:29px;line-height:1.1}
+.stat span{font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-mute)}
+.stat.c b{color:var(--green-d)}
+.stat.w b{color:var(--red-d)}
+.stat.s b{color:#b06e00}
+.end-bonus{font-size:12.5px;font-weight:800;color:var(--green-d);background:#e1f5e6;border:1px solid #9fdcae;border-radius:8px;padding:7px 12px;margin-bottom:12px}
+.end-rank{font-family:var(--f-serif);font-weight:700;font-size:18px;color:#241a10}
+.end-flavor{font-family:var(--f-serif);font-style:italic;font-size:13.5px;line-height:1.55;color:var(--ink-soft);margin:5px 0 14px}
+.mist-wrap{margin-bottom:16px}
+.mist-wrap h3{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--red-dd);margin-bottom:7px}
+.mist-list{max-height:168px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;scrollbar-color:#c99a5e #efe7d6}
+.mist-list::-webkit-scrollbar-track{background:#efe7d6}
+.mist-list::-webkit-scrollbar-thumb{border-color:#efe7d6}
+.mist{font-size:11.5px;line-height:1.5;background:#ffe9e6;border:1px solid #f3c4bd;border-left:3px solid var(--red-d);border-radius:7px;padding:7px 10px;color:#5c2018}
+.end-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-again{flex:1;min-width:170px;border:0;border-radius:10px;padding:13px;font-size:15px;font-weight:800;color:var(--ink);
+  background:linear-gradient(180deg,#ffc44d,var(--amber-d));box-shadow:0 4px 0 #9c6200;transition:filter .13s,transform .1s}
+.btn-again:hover{filter:brightness(1.07)}
+.btn-again:active{transform:translateY(2px);box-shadow:0 1px 0 #9c6200}
+.btn-desk{flex:none;border:1px solid #cbbd9f;background:none;border-radius:10px;padding:13px 17px;font-size:13px;font-weight:700;color:var(--ink-soft);transition:background .15s}
+.btn-desk:hover{background:#efe7d6}
+
+/* ============ FX CANVAS ============ */
+#fx{position:fixed;inset:0;z-index:160;pointer-events:none}
+
+/* ============ АДАПТИВ ============ */
+@media (max-width:1250px){.hud-sub{max-width:300px}}
+@media (max-width:1119px){
+  :root{--dw:clamp(120px,13vw,170px)}
+  #desk{grid-template-columns:1fr;grid-template-rows:auto auto auto;grid-template-areas:"drives" "boxes" "side";min-height:0}
+  #driveZone{min-height:300px}
+  #side{flex-direction:row;align-items:flex-start;gap:18px;padding:4px 2px 10px}
+  .paper{flex:1 1 56%}
+  .sticky{flex:1 1 38%;margin-top:10px}
+  .hud-sub{display:none}
+  .pencil{display:none}
+}
+@media (max-width:699px){
+  :root{--dw:min(150px,40vw);--hudH:96px}
+  #hud{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .hud-left{flex:1}
+  .hud-titles h1{font-size:14px}
+  .hud-right{width:100%;justify-content:space-between}
+  .hud-btn .lbl{display:none}
+  .hud-btn{padding:7px 9px}
+  #desk{padding:16px 13px 14px;gap:14px}
+  #drives{grid-template-columns:repeat(2,1fr);gap:13px 4px}
+  #driveZone{min-height:0;padding-top:26px}
+  .plaque{font-size:7px;padding:4px 10px;top:0}
+  .boxes-row{gap:14px}
+  .box{width:min(46vw,230px)}
+  #side{flex-direction:column}
+  .paper{transform:rotate(-1.2deg)}
+  .paper-body{font-size:8px}
+  .win-body{flex-direction:column}
+  .details{width:auto;border-left:0;border-top:1px solid #ddd0b8;max-height:170px;flex:none}
+  .filehead,.frow{grid-template-columns:24px minmax(0,1fr) 76px}
+  .col-type,.ftype{display:none}
+  .win-foot{justify-content:center}
+  .foot-actions{margin-left:0;width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .sort-btn{padding:12px 8px;font-size:13.5px}
+  .reader-scroll{padding:22px 19px 24px}
+  .reader h2{font-size:24px}
+  .reader-body p{font-size:14.5px}
+  .end{padding:20px 17px}
+  .end h2{font-size:24px}
+  .stamp{font-size:11px;padding:7px 10px}
+  #toasts{top:calc(var(--hudH) + 8px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ======= SVG-СПРАЙТ ======= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="3.4" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M5.3 12h13.2"/><path d="M9.5 12V7.6h3.4"/><circle cx="14.6" cy="7.6" r="1.7"/><path d="M12.5 12v4.4h3.2"/><rect x="15.7" y="14.9" width="3.2" height="3.2" rx=".5"/><path d="M18.5 9.4l3 2.6-3 2.6z" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="i-snd-on" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9a4.2 4.2 0 010 6"/><path d="M18.5 6.5a8 8 0 010 11"/></g></symbol>
+    <symbol id="i-snd-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></g></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.5-5.8"/><path d="M20 3v4.2h-4.2"/></g></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 3.7"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></g></symbol>
+    <symbol id="i-usb" viewBox="0 0 24 24"><rect x="1.5" y="8.4" width="6" height="7.2" rx="1" fill="#b9bcc2" stroke="#6d7178"/><rect x="3" y="10.2" width="1.6" height="1.6" fill="#565a62"/><rect x="3" y="12.4" width="1.6" height="1.6" fill="#565a62"/><rect x="7.5" y="7" width="15" height="10" rx="2.4" fill="#e08900"/><rect x="7.5" y="7" width="15" height="4.6" rx="2.2" fill="#ffc44d" opacity=".7"/><circle cx="19.4" cy="12" r="1.4" fill="#241610"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 5.5A1.5 1.5 0 013.5 4h5.2l2 2.2h9.8A1.5 1.5 0 0122 7.7v10.8a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 012 18.5z" fill="#c98f2f"/><path d="M2 8.6h20v9.9a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 012 18.5z" fill="#e8b64c"/><path d="M2 8.6h20v2H2z" fill="#f5d382" opacity=".8"/></symbol>
+    <symbol id="i-lnk-folder" viewBox="0 0 24 24"><path d="M3 5.5A1.5 1.5 0 014.5 4h4.7l1.8 2h8.5A1.5 1.5 0 0121 7.5v10a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17.5z" fill="#c98f2f"/><path d="M3 8h18v9.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17.5z" fill="#e8b64c"/><rect x="1.2" y="13.2" width="9.6" height="9.6" rx="2" fill="#fbf7ec" stroke="#6b5a3f" stroke-width=".8"/><path d="M4 19.6c0-2.4 1.6-3.6 3.8-3.6h.7M7 14.2l2 1.8-2 1.8" fill="none" stroke="#2f2417" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lnk-usb" viewBox="0 0 24 24"><rect x="4" y="6.6" width="5" height="6" rx="1" fill="#b9bcc2" stroke="#6d7178" stroke-width=".8"/><rect x="9" y="5.5" width="13" height="8.2" rx="2" fill="#e08900"/><rect x="9" y="5.5" width="13" height="3.6" rx="1.8" fill="#ffc44d" opacity=".7"/><circle cx="19.4" cy="9.6" r="1.1" fill="#241610"/><rect x="1.2" y="13.2" width="9.6" height="9.6" rx="2" fill="#fbf7ec" stroke="#6b5a3f" stroke-width=".8"/><path d="M4 19.6c0-2.4 1.6-3.6 3.8-3.6h.7M7 14.2l2 1.8-2 1.8" fill="none" stroke="#2f2417" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-exe" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.4" fill="#1f6fd0"/><rect x="3" y="3" width="18" height="6.4" rx="3.4" fill="#3aa0ff"/><rect x="6.2" y="10.6" width="4.6" height="4.6" rx="1" fill="#e3edff"/><rect x="13.2" y="10.6" width="4.6" height="4.6" rx="1" fill="#9cc0ff"/><rect x="6.2" y="16.6" width="11.6" height="1.7" rx=".8" fill="#9cc0ff"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 3h9.4L19 7.6V21H5z" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><path d="M14.4 3L19 7.6h-4.6z" fill="#e7dcc4"/><rect x="7.4" y="10" width="9.2" height="1.5" rx=".7" fill="#3aa0ff"/><rect x="7.4" y="13.2" width="9.2" height="1.5" rx=".7" fill="#9cc0ff"/><rect x="7.4" y="16.4" width="6.4" height="1.5" rx=".7" fill="#9cc0ff"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M5 3h9.4L19 7.6V21H5z" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><path d="M14.4 3L19 7.6h-4.6z" fill="#e7dcc4"/><rect x="5" y="12.4" width="14" height="6" rx="1.2" fill="#c92f22"/><text x="12" y="17" font-family="Arial" font-size="4.6" font-weight="bold" fill="#fff" text-anchor="middle">PDF</text></symbol>
+    <symbol id="i-xls" viewBox="0 0 24 24"><path d="M5 3h9.4L19 7.6V21H5z" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><path d="M14.4 3L19 7.6h-4.6z" fill="#e7dcc4"/><rect x="7" y="10.6" width="10" height="7.6" rx="1" fill="#1f7a38"/><path d="M7 13.2h10M7 15.7h10M10.4 10.6v7.6M13.6 10.6v7.6" stroke="#e1f5e6" stroke-width=".9"/></symbol>
+    <symbol id="i-ppt" viewBox="0 0 24 24"><path d="M5 3h9.4L19 7.6V21H5z" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><path d="M14.4 3L19 7.6h-4.6z" fill="#e7dcc4"/><circle cx="12" cy="14.4" r="4.4" fill="#ef6c00"/><path d="M12 14.4V10a4.4 4.4 0 014.4 4.4z" fill="#ffc44d"/></symbol>
+    <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4.6" width="18" height="14.8" rx="2" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><circle cx="8.4" cy="9.4" r="1.7" fill="#ffb020"/><path d="M4.4 17.6l5-5.4 3.6 3.8 2.8-2.6 3.8 4.2z" fill="#1f7a38"/><path d="M4.4 17.6l5-5.4 3.6 3.8-2 1.6z" fill="#43c963"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><path d="M2 5.5A1.5 1.5 0 013.5 4h5.2l2 2.2h9.8A1.5 1.5 0 0122 7.7v10.8a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 012 18.5z" fill="#9a6f3a"/><path d="M2 8.6h20v9.9a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 012 18.5z" fill="#c89a5f"/><path d="M10.6 4v14" stroke="#5f4118" stroke-width="2.4" stroke-dasharray="1.8 1.8"/><rect x="9.4" y="15" width="3.6" height="3.4" rx=".8" fill="#5f4118"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18.2V6.4l10-2.2v11.6" fill="none" stroke="#5e35b1" stroke-width="2" stroke-linejoin="round"/><circle cx="6.8" cy="18.2" r="2.6" fill="#5e35b1"/><circle cx="16.8" cy="15.8" r="2.6" fill="#8b64d8"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.4" fill="#241610"/><path d="M3 8.4h18M6.4 5l2 3.4M11 5l2 3.4M15.6 5l2 3.4" stroke="#e08900" stroke-width="1.5"/><path d="M10.4 11.2l5 2.9-5 2.9z" fill="#ffb020"/></symbol>
+    <symbol id="i-txt" viewBox="0 0 24 24"><path d="M5 3h9.4L19 7.6V21H5z" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><path d="M14.4 3L19 7.6h-4.6z" fill="#e7dcc4"/><path d="M7.4 10.4h9.2M7.4 13.2h9.2M7.4 16h9.2M7.4 18.8h5.6" stroke="#8a744f" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-ini" viewBox="0 0 24 24"><g fill="#8f939b"><circle cx="12" cy="12" r="4.2"/><g><rect x="10.9" y="2.6" width="2.2" height="4.4" rx="1"/><rect x="10.9" y="17" width="2.2" height="4.4" rx="1"/><rect x="2.6" y="10.9" width="4.4" height="2.2" rx="1"/><rect x="17" y="10.9" width="4.4" height="2.2" rx="1"/><rect x="4.6" y="5.6" width="2.2" height="4.4" rx="1" transform="rotate(-45 5.7 7.8)"/><rect x="17.2" y="14" width="2.2" height="4.4" rx="1" transform="rotate(-45 18.3 16.2)"/><rect x="14" y="4.6" width="4.4" height="2.2" rx="1" transform="rotate(-45 16.2 5.7)"/><rect x="5.6" y="17.2" width="4.4" height="2.2" rx="1" transform="rotate(-45 7.8 18.3)"/></g></g><circle cx="12" cy="12" r="2" fill="#fbf7ec"/></symbol>
+    <symbol id="i-dat" viewBox="0 0 24 24"><path d="M5 3h9.4L19 7.6V21H5z" fill="#fbf7ec" stroke="#b9a97f" stroke-width=".9"/><path d="M14.4 3L19 7.6h-4.6z" fill="#e7dcc4"/><g fill="#6b5a3f"><circle cx="8.4" cy="11.4" r="1"/><circle cx="12" cy="11.4" r="1"/><rect x="14.6" y="10.4" width="2" height="2"/><circle cx="8.4" cy="15" r="1"/><rect x="11" y="14" width="2" height="2"/><rect x="14.6" y="14" width="2" height="2"/><rect x="7.4" y="17.6" width="2" height="2"/><circle cx="12" cy="18.6" r="1"/></g></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 48"><path d="M7 12v24a5 5 0 0010 0V10a3.4 3.4 0 00-6.8 0v24a1.8 1.8 0 003.6 0V13" fill="none" stroke="#9aa0a8" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ======= ФОН: ДЕРЕВЯННЫЙ СТОЛ ======= -->
+<div class="room-bg" aria-hidden="true">
+  <div class="wood-base"></div>
+  <svg class="wood-grain" preserveAspectRatio="none">
+    <filter id="grainF"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.14" numOctaves="4" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.20  0 0 0 0 0.11  0 0 0 0 0.04  0 0 0 0.6 0"/></filter>
+    <rect width="100%" height="100%" filter="url(#grainF)"/>
+  </svg>
+  <svg class="wood-fine" preserveAspectRatio="none">
+    <filter id="fineF"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0.9  0 0 0 0 0.7  0 0 0 0.5 0"/></filter>
+    <rect width="100%" height="100%" filter="url(#fineF)"/>
+  </svg>
+  <div class="lamp"></div>
+  <div class="stain s1"></div><div class="stain s2"></div>
+  <div class="scratch sc1"></div><div class="scratch sc2"></div>
+  <div class="vignette"></div>
+</div>
+
+<!-- ======= HUD ======= -->
+<header id="hud">
+  <div class="hud-left">
+    <svg class="hud-logo ic" aria-hidden="true"><use href="#i-logo"/></svg>
+    <div class="hud-titles">
+      <h1>USB <em>Shortcut</em> Virus</h1>
+      <p class="hud-sub">Проверь 10 флешек и разложи их по коробкам. Кликни по флешке, чтобы открыть её содержимое.</p>
+    </div>
+  </div>
+  <div class="hud-right">
+    <div class="led"><span>Счёт</span><b id="hudScore">0</b></div>
+    <div class="led" id="ledLeft"><span>Осталось</span><b id="hudLeft">10</b></div>
+    <button class="hud-btn" id="btnSound" aria-pressed="true" title="Звук (M)"><svg class="ic" id="sndIco"><use href="#i-snd-on"/></svg><span class="lbl" id="sndLbl">Звук</span></button>
+    <button class="hud-btn" id="btnHelp" title="Как играть"><svg class="ic"><use href="#i-help"/></svg><span class="lbl">Правила</span></button>
+    <button class="hud-btn" id="btnRestart" title="Новая партия"><svg class="ic"><use href="#i-restart"/></svg><span class="lbl">Заново</span></button>
+  </div>
+</header>
+
+<!-- ======= СТОЛ ======= -->
+<div id="stage">
+  <main id="desk">
+    <section id="driveZone" aria-label="Стол с флешками">
+      <span class="zone-tape">СТОЛ С ФЛЕШКАМИ</span>
+      <span class="plaque">КОРПУС №3 · ИФиМ · АУД. 321</span>
+      <div id="drives"></div>
+    </section>
+
+    <section id="boxZone" aria-label="Коробки">
+      <span class="zone-tape">КОРОБКИ</span>
+      <svg class="pencil" viewBox="0 0 150 22" aria-hidden="true">
+        <polygon points="0,11 16,3 16,19" fill="#e8c9a0"/><polygon points="0,11 7,7.5 7,14.5" fill="#3a2d1d"/>
+        <rect x="16" y="3" width="106" height="16" fill="#f2b32a"/>
+        <rect x="16" y="3" width="106" height="5" fill="#ffd35e"/><rect x="16" y="14" width="106" height="5" fill="#c98a12"/>
+        <rect x="122" y="2" width="9" height="18" rx="1.5" fill="#b9bcc2"/><rect x="124" y="2" width="1.6" height="18" fill="#8f939b"/><rect x="128" y="2" width="1.6" height="18" fill="#8f939b"/>
+        <rect x="131" y="3.5" width="15" height="15" rx="4" fill="#e77e8f"/>
+      </svg>
+      <div class="boxes-row">
+        <div class="box" id="boxHealthy" data-kind="healthy" aria-label="Коробка «Здоровые»">
+          <div class="box-shadow"></div>
+          <i class="flap f-back"></i><i class="flap f-left"></i><i class="flap f-right"></i>
+          <div class="box-mouth"></div>
+          <div class="box-front"><span class="box-tape"></span>
+            <span class="box-label"><b>✅ Здоровые</b><i>чистые флешки</i></span>
+          </div>
+          <div class="box-side"></div>
+          <span class="box-count" id="cntHealthy">0</span>
+        </div>
+        <div class="box" id="boxInfected" data-kind="infected" aria-label="Коробка «Заражённые»">
+          <div class="box-shadow"></div>
+          <i class="flap f-back"></i><i class="flap f-left"></i><i class="flap f-right"></i>
+          <div class="box-mouth"></div>
+          <div class="box-front"><span class="box-tape"></span>
+            <span class="box-label"><b>🚨 Заражённые</b><i>карантин</i></span>
+          </div>
+          <div class="box-side"></div>
+          <span class="box-count" id="cntInfected">0</span>
+        </div>
+      </div>
+      <p class="box-hint">Перетащи флешку в коробку — или открой её и нажми кнопку сортировки</p>
+    </section>
+
+    <aside id="side">
+      <div class="paper" id="paper" role="button" tabindex="0" aria-label="Читать новость «Навешенный ярлык» целиком">
+        <svg class="clip" aria-hidden="true"><use href="#i-clip"/></svg>
+        <div class="paper-kicker">Студенческий вестник · февраль 2026 · корпус №3 (ИФиМ)</div>
+        <div class="paper-head">«Навешенный ярлык»</div>
+        <div class="paper-body" id="paperBody"></div>
+        <span class="read-chip">📄 читать целиком</span>
+        <span class="paper-scribble">проверь флешку!!</span>
+      </div>
+      <div class="sticky" id="stickyNote">
+        <b>Подсказка:</b> заражение не всегда бросается в глаза — на здоровой флешке тоже бывают скрытые системные файлы.
+        Включайте показ скрытых элементов и обращайте внимание на необычные ярлыки, папки-пустышки и исполняемые файлы с «системными» именами.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- ======= ПРОВОДНИК ======= -->
+<div class="overlay" id="inspectorOv">
+  <div class="win ov-panel" role="dialog" aria-modal="true" aria-label="Содержимое флешки">
+    <div class="win-title">
+      <svg class="ic"><use href="#i-usb"/></svg>
+      <span class="win-title-txt" id="winTitle">USB DISK (E:) — 16 ГБ</span>
+      <span class="win-num" id="winNum">Флешка №1</span>
+      <span class="win-led" aria-hidden="true"></span>
+      <button class="ov-close" id="winClose" aria-label="Закрыть проводник">✕</button>
+    </div>
+    <div class="win-toolbar">
+      <button class="tool-btn" id="navBack" aria-label="Назад" disabled>←</button>
+      <nav class="crumbs" id="crumbs" aria-label="Путь"></nav>
+      <span class="hid-chip" id="hidCount" hidden>скрытых: 0</span>
+      <label class="switch" title="Показать скрытые элементы (H)">
+        <input type="checkbox" id="hiddenToggle">
+        <span class="track"><span class="knob"></span></span>
+        <span class="sw-label">Скрытые элементы</span>
+      </label>
+    </div>
+    <div class="win-body">
+      <div class="filepane">
+        <div class="filehead"><span></span><span>Имя</span><span class="col-type">Тип</span><span class="col-size">Размер</span></div>
+        <div class="filelist" id="fileList"></div>
+      </div>
+      <aside class="details" id="details"></aside>
+    </div>
+    <div class="win-foot">
+      <div class="foot-nav">
+        <button class="tool-btn" id="prevDrive" aria-label="Предыдущая флешка">‹</button>
+        <span class="foot-meta" id="footMeta"></span>
+        <button class="tool-btn" id="nextDrive" aria-label="Следующая флешка">›</button>
+      </div>
+      <div class="foot-actions">
+        <button class="sort-btn healthy" id="btnHealthy">✅ Здоровая</button>
+        <button class="sort-btn infected" id="btnInfected">🚨 Заражённая</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= ЧИТАЛКА НОВОСТИ ======= -->
+<div class="overlay" id="articleOv">
+  <div class="reader ov-panel" role="dialog" aria-modal="true" aria-label="Новость «Навешенный ярлык»">
+    <button class="ov-close" id="articleClose" aria-label="Закрыть новость">✕</button>
+    <div class="reader-scroll">
+      <div class="paper-kicker">Студенческий вестник · февраль 2026 · корпус №3 (ИФиМ) · стр. 4</div>
+      <h2>«Навешенный ярлык»</h2>
+      <p class="reader-byline">Происшествие в аудитории 321</p>
+      <div class="reader-body" id="readerBody"></div>
+      <p class="reader-scribble">— не запускай ярлыки. правда.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ======= СПРАВКА ======= -->
+<div class="overlay" id="helpOv">
+  <div class="help ov-panel" role="dialog" aria-modal="true" aria-label="Как играть">
+    <button class="ov-close" id="helpClose" aria-label="Закрыть правила">✕</button>
+    <h2>КАК ПРОВЕРЯТЬ ФЛЕШКИ</h2>
+    <p class="help-lead">Проверь 10 флешек и разложи их по коробкам. Кликни по флешке, чтобы открыть её содержимое, изучи файлы — и реши: <b>✅ здоровая</b> или <b>🚨 заражённая</b>. Можно и просто перетащить флешку в нужную коробку.</p>
+    <div class="sign-grid">
+      <div class="sign"><svg class="ic"><use href="#i-lnk-usb"/></svg><div><b>Ярлык-подмена (.lnk)</b><span>Иконка флешки или папки, а «размер» — как вся флешка. В цели: <b>cmd.exe /c start \DrvSvcsrMgr.exe</b>. Не запускай!</span></div></div>
+      <div class="sign"><svg class="ic"><use href="#i-exe"/></svg><div><b>Скрытый .exe с «системным» именем</b><span>DrvSvcsrMgr.exe (~82 КБ) прячется в корне и имитирует компонент Windows. Без цифровой подписи.</span></div></div>
+      <div class="sign"><svg class="ic"><use href="#i-folder"/></svg><div><b>Скрытая папка-тайник</b><span>Имя из пробела или символов (« », «_», «usr»). Внутри — все твои файлы. Рядом может лежать папка-пустышка WindowsServices.</span></div></div>
+    </div>
+    <p class="help-note">✅ На чистых флешках скрытые System Volume Information, $RECYCLE.BIN и desktop.ini — норма. Скрытое ≠ заражённое!</p>
+    <p class="help-keys"><kbd>H</kbd> — скрытые элементы · <kbd>←</kbd><kbd>→</kbd> — следующая флешка · <kbd>Esc</kbd> — закрыть · <kbd>M</kbd> — звук · двойной клик по папке — открыть её</p>
+    <div class="score-chips">
+      <span class="chip ok">Верно +100</span><span class="chip bad">Ошибка −50</span><span class="chip warn">10/10 → бонус +200</span>
+    </div>
+    <button class="help-go" id="btnHelpGo">Понятно, проверяю!</button>
+  </div>
+</div>
+
+<!-- ======= ФИНАЛ ======= -->
+<div class="overlay" id="endOv">
+  <div class="end ov-panel" role="dialog" aria-modal="true" aria-label="Итоги проверки">
+    <div class="end-top">
+      <div><h2>Готово!</h2><p class="end-acc" id="endAcc"></p></div>
+      <span class="stamp g" id="endStamp">ПРОВЕРЕНО</span>
+    </div>
+    <div class="end-stats">
+      <div class="stat c"><b id="stCorrect">0</b><span>Верно</span></div>
+      <div class="stat w"><b id="stWrong">0</b><span>Ошибок</span></div>
+      <div class="stat s"><b id="stScore">0</b><span>Счёт</span></div>
+    </div>
+    <div class="end-bonus" id="endBonus" hidden>🏆 Бонус за чистый стол: +200</div>
+    <p class="end-rank" id="endRank"></p>
+    <p class="end-flavor" id="endFlavor"></p>
+    <div class="mist-wrap" id="endMistakes" hidden>
+      <h3>Разбор ошибок</h3>
+      <div class="mist-list" id="mistList"></div>
+    </div>
+    <div class="end-actions">
+      <button class="btn-again" id="btnAgain">Играть снова</button>
+      <button class="btn-desk" id="btnDesk">Посмотреть стол</button>
+    </div>
+  </div>
+</div>
+
+<noscript><p style="position:fixed;inset:auto 0 0 0;padding:14px;background:#c92f22;color:#fff;text-align:center;z-index:999">Для игры нужен включённый JavaScript.</p></noscript>
+
+<script>
+'use strict';
+/* ================= УТИЛИТЫ ================= */
+const $=s=>document.querySelector(s);
+const KB=1024, MB=1024*KB, GB=1024*MB;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const rndi=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const chance=p=>Math.random()<p;
+const shuffle=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const plural=(n,a,b,c)=>{const m=n%100;if(m>=11&&m<=14)return c;const k=n%10;return k===1?a:(k>=2&&k<=4?b:c);};
+function fmt(b){
+  if(b>=GB){const v=b/GB;return (v%1===0?v:v.toFixed(1).replace('.',','))+' ГБ';}
+  if(b>=MB){const v=b/MB;return (v>=10?Math.round(v):v.toFixed(1).replace('.',','))+' МБ';}
+  if(b>=KB)return Math.round(b/KB)+' КБ';
+  return Math.round(b)+' Б';
+}
+
+/* ================= ТЕКСТ НОВОСТИ (из txt) ================= */
+const ARTICLE=[
+'В феврале 2026 года, в аудитории 321, был обнаружен компьютерный вирус, который до сих пор свободно гуляет по корпусу №3 (ИФиМ). Заходя в эту аудиторию большинство сразу понимают, что могут подхватить заразу, хотя ноутбук в кабинете давно уже чист.',
+'Основной механизм — «USB Shortcut Virus» (Вирус ярлыков). Это широко распространенный класс вредоносного ПО, главная задача которого скрыть файлы и заменить их ярлыками, чтобы пользователь запустил вредоносный код.',
+'Если пользователь нажимает на ярлык флешки (.ink), срабатывает скрипт, который запускает cmd.exe с командой start \\DrvSvcsrMgr.exe. Удалось выяснить, что имя DrvSvcsrMgr файла искусственно сконструированное: оно имитирует системные компоненты Windows, но на самом деле таковым не является.',
+'Вредоносный файл с составным названием – это пол беды. Он запускает другие вирусы. Через «трещину» на компьютер попадают другие вредоносные программы: установщики рекламного ПО вроде OfferCore, скрипты для кражи паролей и криптокошельков, майнеры и бэкдоры для удалённого доступа.',
+'Как распознать вирус на флешке? – Вместо привычных папок и файлов отображаются только: ярлык (с иконкой флешки; объемом памяти флешки); скрытая папка (просто так вы её не увидете, для этого нужно включить атрибут «скрытые элементы»), такая папка может быть с любым произвольным зазванием, даже пустым, в ней и будут все ваши файлы. Может появиться папка «WindowsServices», она не скрыта, свободно удаляется, сама по себе не взаимодействует с системой. Есть скрытый файл DrvSvcsrMgr.exe размером около 82 КБ.',
+'Теоретически вирус мог распространиться на другие устройства в вузе: моноблоки, ноутбуки, интерактивные доски. Флешка заражается при подключении к зараженному устройству. Будьте осторожны!',
+'Этот вирус создан для Windows. Любая другая архитектура (Android, Iphone) не подвергается заражению, но может быть пассивным переносчиком.',
+'Проверяйте свои флешки после использования в аудиториях. Ни в коем случае не запускайте ярлык! Если вы его обнаружили, то уже не ваш диск, это \'мина\' на которой можно подорваться.'
+];
+function buildArticle(){
+  $('#paperBody').innerHTML=ARTICLE.map(p=>'<p>'+esc(p)+'</p>').join('');
+  const marks=['USB Shortcut Virus','DrvSvcsrMgr.exe','WindowsServices','OfferCore','аудитории 321','Ни в коем случае не запускайте ярлык!'];
+  $('#readerBody').innerHTML=ARTICLE.map(p=>{
+    let h=esc(p);
+    marks.forEach(m=>{h=h.split(esc(m)).join('<mark>'+esc(m)+'</mark>');});
+    return '<p>'+h+'</p>';
+  }).join('');
+}
+
+/* ================= ЗВУК (WebAudio-синтез) ================= */
+let AC=null, master=null, noiseBuf=null;
+function ensureAudio(){
+  try{
+    if(!AC){
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      master=AC.createGain(); master.gain.value=state.sound?0.5:0; master.connect(AC.destination);
+      noiseBuf=AC.createBuffer(1,AC.sampleRate*0.4,AC.sampleRate);
+      const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(AC.state==='suspended')AC.resume();
+  }catch(e){}
+}
+function tone(f,f2,type,dur,g,delay){
+  if(!state.sound)return; ensureAudio(); if(!AC)return;
+  const t=AC.currentTime+(delay||0), o=AC.createOscillator(), v=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  v.gain.setValueAtTime(0.0001,t); v.gain.exponentialRampToValueAtTime(g,t+0.012);
+  v.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(v); v.connect(master); o.start(t); o.stop(t+dur+0.06);
+}
+function noise(dur,filterType,freq,g,delay){
+  if(!state.sound)return; ensureAudio(); if(!AC)return;
+  const t=AC.currentTime+(delay||0), s=AC.createBufferSource(), f=AC.createBiquadFilter(), v=AC.createGain();
+  s.buffer=noiseBuf; f.type=filterType; f.frequency.value=freq;
+  v.gain.setValueAtTime(0.0001,t); v.gain.exponentialRampToValueAtTime(g,t+0.01);
+  v.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(f); f.connect(v); v.connect(master); s.start(t); s.stop(t+dur+0.05);
+}
+const SND={
+  click(){tone(1500,0,'square',.035,.055);},
+  tick(){tone(1150,0,'square',.025,.045);},
+  toggle(){tone(880,0,'square',.045,.07);},
+  open(){tone(420,640,'sine',.12,.12);tone(640,860,'sine',.1,.08,.06);},
+  pickup(){noise(.06,'bandpass',2400,.13);tone(520,0,'triangle',.05,.05);},
+  paper(){noise(.18,'bandpass',1700,.17);},
+  thud(d){noise(.12,'lowpass',210,.5,d);tone(95,58,'sine',.13,.24,d);},
+  good(){tone(523,0,'triangle',.15,.14);tone(659,0,'triangle',.15,.13,.07);tone(784,0,'triangle',.2,.12,.14);SND.thud(.05);},
+  bad(){tone(210,128,'sawtooth',.3,.15);noise(.1,'lowpass',320,.2,.02);SND.thud(.03);},
+  finish(){[523,659,784,1046].forEach((f,i)=>tone(f,0,'triangle',.18,.14,i*.09));noise(.4,'bandpass',6000,.05,.25);},
+  perfect(){tone(1318,0,'triangle',.3,.13,.42);tone(1568,0,'triangle',.34,.11,.52);}
+};
+
+/* ================= ГЕНЕРАЦИЯ ФЛЕШЕК ================= */
+const BRANDS=[
+  ['Kingston','#4a5563','#232a33','#ff4438'],['SanDisk','#d33a2c','#8e1b1b','#ffd7cf'],
+  ['Transcend','#7a4fd0','#3f2384','#d4c2ff'],['ADATA','#2f7fd6','#0d3f78','#aee0ff'],
+  ['Netac','#12a08f','#00564d','#a5f3e8'],['Samsung','#39444d','#10171b','#e8f1f8'],
+  ['SmartBuy','#f07f1a','#b34700','#ffe4bd'],['Patriot','#8bc34a','#4f7d1f','#eaffcf'],
+  ['Apacer','#4a5fd0','#222c6e','#c9d2ff'],['Silicon Power','#9c7a68','#5d4037','#f3e4da'],
+  ['NoName','#8a8f96','#4a4e54','#e8e8e8'],['Qumo','#e0447c','#8e0f3e','#ffc7dc']
+];
+const LABELS=['USB DISK','WORK','DIPLOM_2026','STUDY','PHOTO','BACKUP','MYFLASH','KINGSTON','OTCHETY','SESSION','MEDIA','ARCHIVE'];
+const MUT_EXE=['DrvSvcsMgr.exe','WinDrvSvcsr.exe','SysSvcDrvMgr.exe'];
+const STASH_NAMES=[' ','_','.','~','usr','data','System','MyFiles','Новая папка (2)',' '];
+function fnode(name,kind,size,o){o=o||{};return{name,kind,size,hidden:!!o.hidden,system:!!o.system,children:o.children||null,target:o.target||null,pub:o.pub||null,note:o.note||null,lnkIcon:o.lnkIcon||null};}
+const imgN=()=>fnode('IMG_'+rndi(1000,9999)+'.jpg','img',rnd(1.2,4.8)*MB);
+const USER_POOL=[
+  ()=>fnode('Реферат_по_истории.docx','doc',rndi(24,180)*KB),
+  ()=>fnode('Курсач_final_v'+rndi(2,7)+'.docx','doc',rndi(200,900)*KB),
+  ()=>fnode('Лекции_'+pick(['февраль','март','осень'])+'.pdf','pdf',rnd(1,6)*MB),
+  ()=>fnode('Отчёт_лаб_'+rndi(1,8)+'.pdf','pdf',rndi(300,1400)*KB),
+  ()=>fnode('Презентация_защита.pptx','ppt',rnd(2,9)*MB),
+  ()=>fnode('Расписание_сессии.xlsx','xls',rndi(18,60)*KB),
+  ()=>fnode('Смета_'+rndi(2024,2026)+'.xlsx','xls',rndi(30,120)*KB),
+  ()=>fnode('Договор_скан.pdf','pdf',rnd(1,3)*MB),
+  ()=>fnode('Диплом_черновик.docx','doc',rnd(1,4)*MB),
+  ()=>fnode('Конспект_'+pick(['физика','матан','философия'])+'.pdf','pdf',rndi(400,2200)*KB),
+  ()=>fnode('Скриншот_'+rndi(10,99)+'.png','img',rndi(200,900)*KB),
+  ()=>fnode('playlist.zip','zip',rnd(20,80)*MB),
+  ()=>fnode('Трек_'+rndi(1,12)+'.mp3','music',rnd(3,9)*MB),
+  ()=>fnode('Видео_с_пары.mp4','video',rnd(80,300)*MB),
+  ()=>fnode('Заметки.txt','txt',rndi(1,14)*KB),
+  ()=>fnode('Пароли_НЕ_ОТКРЫВАТЬ.txt','txt',rndi(1,4)*KB),
+  ()=>fnode('Фото_'+rndi(2024,2026),'folder',0,{children:Array.from({length:rndi(2,4)},imgN)}),
+  ()=>fnode('Документы','folder',0,{children:[fnode('Заявление.docx','doc',rndi(20,60)*KB),fnode('Справка_скан.pdf','pdf',rndi(300,900)*KB),fnode('Список_группы.xlsx','xls',rndi(15,40)*KB)].slice(0,rndi(2,3))}),
+  ()=>fnode('Музыка','folder',0,{children:Array.from({length:rndi(2,3)},(_,i)=>fnode('track_'+(i+1)+'.mp3','music',rnd(3,8)*MB))}),
+  ()=>fnode('Установщики','folder',0,{children:[fnode('rufus-4.'+rndi(2,6)+'.exe','exe',rnd(1.1,1.6)*MB,{pub:'Akeo Consulting'}),fnode('7z2409-x64.exe','exe',rndi(1.3,1.6)*MB,{pub:'Igor Pavlov'})].slice(0,rndi(1,2))}),
+  ()=>fnode('Котики','folder',0,{children:Array.from({length:rndi(2,3)},(_,i)=>fnode('кот_'+(i+1)+'.jpg','img',rndi(400,1800)*KB))})
+];
+function genUserFiles(){
+  const n=rndi(4,6);
+  return shuffle(USER_POOL).slice(0,n).map(t=>t());
+}
+function healthyExtras(files){
+  const hid=[];
+  if(chance(.85)){files.push(fnode('System Volume Information','folder',0,{hidden:true,system:true,
+    children:[fnode('WPSettings.dat','dat',12),fnode('IndexerVolumeGuid','dat',76)],
+    note:'Штатная скрытая папка Windows. Есть почти на каждой чистой флешке — это норма.'}));hid.push('System Volume Information');}
+  if(chance(.5)){files.push(fnode('$RECYCLE.BIN','folder',0,{hidden:true,system:true,
+    children:[fnode('desktop.ini','ini',129,{hidden:true,system:true})],
+    note:'Скрытая корзина Windows. Безвредна.'}));hid.push('$RECYCLE.BIN');}
+  if(chance(.6)){files.push(fnode('desktop.ini','ini',rndi(40,80),{hidden:true,system:true,
+    note:'Служебный файл настроек папки. Штатный и безвредный.'}));hid.push('desktop.ini');}
+  if(chance(.25)){files.push(fnode('Thumbs.db','dat',rndi(16,60)*KB,{hidden:true,
+    note:'Кэш эскизов проводника. Безвреден.'}));hid.push('Thumbs.db');}
+  return hid;
+}
+function genGame(){
+  const brands=shuffle(BRANDS).slice(0,10);
+  const letters=shuffle(['E','F','G','H','I','J','K','L','M','N']);
+  const caps=shuffle([8,16,16,32,32,32,64,64,128,16]);
+  const labels=shuffle(LABELS).slice(0,10);
+  const infCount=rndi(4,6);
+  const infIdx=new Set(shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,infCount));
+  const variants=shuffle(Array.from({length:infCount},(_,i)=>i===0?'classic':i===1?'quiet':pick(['classic','classic','quiet','mutation'])));
+  let vi=0, healthyWithHidden=0;
+  return brands.map((b,i)=>{
+    const d={id:i,num:i+1,brand:b[0],c1:b[1],c2:b[2],ac:b[3],cap:caps[i],label:labels[i],letter:letters[i],
+      infected:infIdx.has(i),sorted:false,files:[],evidence:'',evShort:''};
+    let user=genUserFiles();
+    if(!d.infected){
+      let hid;
+      if(healthyWithHidden<2){ // гарантируем «коварно чистые» флешки
+        d.files=user;
+        d.files.push(fnode('System Volume Information','folder',0,{hidden:true,system:true,children:[fnode('WPSettings.dat','dat',12),fnode('IndexerVolumeGuid','dat',76)],note:'Штатная скрытая папка Windows. Есть почти на каждой чистой флешке — это норма.'}));
+        d.files.push(fnode('desktop.ini','ini',rndi(40,80),{hidden:true,system:true,note:'Служебный файл настроек папки. Штатный и безвредный.'}));
+        hid=['System Volume Information','desktop.ini']; healthyWithHidden++;
+      }else{ d.files=user; hid=healthyExtras(d.files); if(hid.length)healthyWithHidden++; }
+      d.evidence='только обычные файлы'+(hid.length?', скрытые элементы штатные: '+hid.join(', '):'')+'. Ярлыков и подозрительных .exe нет.';
+      d.evShort='чистая: обычные файлы'+(hid.length?', скрытое — штатное ('+hid[0]+')':'');
+      return d;
+    }
+    const variant=variants[vi++];
+    const exeName=variant==='mutation'?pick(MUT_EXE):'DrvSvcsrMgr.exe';
+    const exeSize=(variant==='mutation'?rndi(78,96):82)*KB;
+    const exe=fnode(exeName,'exe',exeSize,{hidden:true,system:true,
+      note:'Имя искусственно имитирует системный компонент Windows. В корне флешки таких файлов быть не должно. Цифровая подпись отсутствует.'});
+    const autorun=chance(.5)?fnode('autorun.inf','ini',rndi(90,160),{hidden:true,system:true,
+      target:'[AutoRun]\nopen='+exeName+'\naction=Открыть папку для просмотра файлов',
+      note:'Классический автозапуск вируса. Современной флешке не нужен.'}):null;
+    const ws=variant==='quiet'?true:chance(variant==='classic'?.6:.5);
+    const parts=[];
+    if(variant==='quiet'){
+      d.files=user;
+      if(ws)d.files.push(fnode('WindowsServices','folder',0,{children:chance(.3)?[fnode('ws.dat','dat',rndi(2,9)*KB)]:[],
+        note:'Папка-пустышка: не скрыта, свободно удаляется, сама по себе безвредна — но встречается только при заражении.'}));
+      d.files.push(exe); if(autorun)d.files.push(autorun);
+      parts.push('файлы на виду, но в корне спрятан '+exeName+' ('+fmt(exeSize)+')');
+      if(ws)parts.push('папка-пустышка WindowsServices');
+      if(autorun)parts.push('скрытый autorun.inf');
+      d.evidence=parts.join(', ')+'. «Тихая» стадия заражения.';
+      d.evShort='заражена: скрытый '+exeName+' ('+fmt(exeSize)+')';
+    }else{
+      const stashName=pick(STASH_NAMES);
+      const stash=fnode(stashName,'folder',0,{hidden:true,children:user,
+        note:'Имя из пробела/символов — типичный тайник вируса ярлыков. Внутри спрятаны файлы пользователя.'});
+      const lnkTarget='C:\\Windows\\System32\\cmd.exe /c start \\'+exeName;
+      const lnkNote='Ярлыки обычно весят 1–2 КБ, а этот «весит» как вся флешка. Цель запускает вредоносный код — не открывай!';
+      const lnks=[fnode(d.label+' ('+d.cap+'GB).lnk','lnk',d.cap*GB,{target:lnkTarget,lnkIcon:'usb',note:lnkNote})];
+      const mkCount=variant==='mutation'?rndi(1,2):rndi(2,3);
+      user.slice(0,mkCount-1).forEach(n=>{
+        const base=n.kind==='folder'?n.name:n.name.replace(/\.[a-z0-9]{2,5}$/i,'');
+        lnks.push(fnode(base+'.lnk','lnk',d.cap*GB,{target:lnkTarget,lnkIcon:'folder',note:lnkNote}));
+      });
+      d.files=lnks;
+      if(ws)d.files.push(fnode('WindowsServices','folder',0,{children:chance(.3)?[fnode('ws.dat','dat',rndi(2,9)*KB)]:[],
+        note:'Папка-пустышка: не скрыта, свободно удаляется, сама по себе безвредна — но встречается только при заражении.'}));
+      d.files.push(stash,exe); if(autorun)d.files.push(autorun);
+      const shown=stashName.trim()===''?'(пробел)':stashName;
+      parts.push(lnks.length+' '+plural(lnks.length,'ярлык-подмена','ярлыка-подмены','ярлыков-подмен'));
+      parts.push('скрытый '+exeName+' ('+fmt(exeSize)+')');
+      parts.push('файлы спрятаны в папку «'+shown+'»');
+      if(ws)parts.push('папка-пустышка WindowsServices');
+      if(autorun)parts.push('скрытый autorun.inf');
+      d.evidence=parts.join(', ')+'.';
+      d.evShort='заражена: ярлыки-подмены + скрытый '+exeName;
+    }
+    return d;
+  });
+}
+
+/* ================= СОСТОЯНИЕ ================= */
+let state={drives:[],score:0,correct:0,wrong:0,remaining:10,mistakes:[],sound:true,firstOpen:false,gameOver:false};
+let endTimer=null, session=null, justDragged=false;
+const insp={cur:null,path:[],view:[],selName:null,lastIdx:-1,lastT:0};
+
+/* ================= ТОСТЫ / HUD ================= */
+function toast(kind,title,body){
+  const box=$('#toasts');
+  while(box.children.length>=3)box.firstChild.remove();
+  const t=document.createElement('div');
+  t.className='toast '+kind;
+  t.innerHTML='<span class="toast-ico">'+(kind==='ok'?'✅':kind==='bad'?'🚨':'💡')+'</span><div><div class="toast-t">'+esc(title)+'</div><div class="toast-b">'+esc(body)+'</div></div>';
+  box.appendChild(t);
+  const tm=setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320);},4600);
+  t.addEventListener('click',()=>{clearTimeout(tm);t.remove();});
+}
+function hudPop(el,val){el.textContent=val;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
+function updateHUD(){
+  hudPop($('#hudScore'),state.score);
+  hudPop($('#hudLeft'),state.remaining);
+  $('#ledLeft').classList.toggle('low',state.remaining<=3&&state.remaining>0);
+}
+
+/* ================= РЕНДЕР ФЛЕШЕК ================= */
+function driveHTML(d){
+  return '<span class="usb"><span class="usb-plug"></span><span class="usb-body"><span class="usb-led"></span>'+
+    '<span class="usb-sticker"><i>'+esc(d.brand)+'</i><b>№'+d.num+'</b><em>'+d.cap+' GB</em></span></span><span class="usb-tail"></span></span>';
+}
+function renderDrives(){
+  const wrap=$('#drives'); wrap.innerHTML='';
+  state.drives.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.className='drive'; b.dataset.id=d.id;
+    b.setAttribute('aria-label','Флешка №'+d.num+', '+d.brand+', '+d.cap+' ГБ — открыть содержимое');
+    b.style.setProperty('--c1',d.c1); b.style.setProperty('--c2',d.c2); b.style.setProperty('--ac',d.ac);
+    b.style.setProperty('--rot',rnd(-9,9).toFixed(1)+'deg');
+    b.style.setProperty('--dx',rndi(-7,7)+'px'); b.style.setProperty('--dy',rndi(-6,6)+'px');
+    b.style.setProperty('--d',(0.12+i*0.055).toFixed(2)+'s');
+    b.innerHTML=driveHTML(d);
+    wrap.appendChild(b);
+  });
+  if(!RM)wrap.firstChild.classList.add('coach');
+}
+const driveEl=id=>$('#drives').querySelector('.drive[data-id="'+id+'"]');
+
+/* ================= ПРОВОДНИК ================= */
+const TYPE_LABEL={folder:'Папка',lnk:'Ярлык',exe:'Приложение',doc:'Документ Word',pdf:'PDF-документ',xls:'Таблица Excel',ppt:'Презентация',img:'Изображение',zip:'Архив',music:'Аудио',video:'Видео',txt:'Текстовый файл',ini:'Параметры',dat:'Файл данных'};
+function iconFor(n){
+  if(n.kind==='folder')return 'i-folder';
+  if(n.kind==='lnk')return n.lnkIcon==='usb'?'i-lnk-usb':'i-lnk-folder';
+  return 'i-'+n.kind;
+}
+function nameHTML(n){
+  return n.name.trim()===''?'<i class="noname">(без имени)</i>':esc(n.name);
+}
+function openInspector(id){
+  const d=state.drives.find(x=>x.id===id);
+  if(!d||d.sorted||state.gameOver)return;
+  if(!state.firstOpen){state.firstOpen=true;const c=$('#drives .coach');if(c)c.classList.remove('coach');}
+  const already=$('#inspectorOv').classList.contains('open');
+  insp.cur=d;
+  insp.path=[{name:d.label+' ('+d.letter+':)',children:d.files,root:true}];
+  insp.selName=null; insp.lastIdx=-1;
+  $('#hiddenToggle').checked=false;
+  $('#winTitle').textContent=d.label+' ('+d.letter+':) — '+d.cap+' ГБ';
+  $('#winNum').textContent='Флешка №'+d.num;
+  renderInspector();
+  if(already){const w=$('#inspectorOv .win');w.classList.remove('swap');void w.offsetWidth;w.classList.add('swap');}
+  else{openOverlay($('#inspectorOv'));$('#winClose').focus();}
+  SND.open();
+}
+function renderInspector(){
+  const d=insp.cur; if(!d)return;
+  // хлебные крошки
+  const cr=$('#crumbs'); cr.innerHTML='';
+  insp.path.forEach((p,i)=>{
+    if(i>0){const s=document.createElement('span');s.className='crumb-sep';s.textContent='›';cr.appendChild(s);}
+    const b=document.createElement('button');b.type='button';b.className='crumb';b.dataset.depth=i;
+    b.textContent=i===0?p.name:(p.name.trim()===''?'(без имени)':p.name);
+    b.title=b.textContent; cr.appendChild(b);
+  });
+  $('#navBack').disabled=insp.path.length<2;
+  // список
+  const cur=insp.path[insp.path.length-1];
+  const showHid=$('#hiddenToggle').checked;
+  const all=(cur.children||[]).slice().sort((a,b)=>{
+    if((a.kind==='folder')!==(b.kind==='folder'))return a.kind==='folder'?-1:1;
+    return a.name.localeCompare(b.name,'ru');
+  });
+  insp.view=all.filter(n=>showHid||!n.hidden);
+  const hidTotal=all.filter(n=>n.hidden).length;
+  const hc=$('#hidCount'); hc.hidden=hidTotal===0; hc.textContent='скрытых: '+hidTotal;
+  const list=$('#fileList'); list.innerHTML=''; list.scrollTop=0;
+  if(insp.view.length===0){
+    list.innerHTML='<div class="empty-state"><svg class="ic"><use href="#i-folder"/></svg><span>'+(hidTotal>0&&!showHid?'Здесь что-то есть… включи «Скрытые элементы»':'Папка пуста')+'</span></div>';
+  }else{
+    insp.view.forEach((n,i)=>{
+      const r=document.createElement('button');
+      r.type='button'; r.className='frow'+(n.hidden?' hid':'')+(insp.selName===n.name?' sel':'');
+      r.dataset.i=i;
+      r.innerHTML='<svg class="ic"><use href="#'+iconFor(n)+'"/></svg>'+
+        '<span class="fname">'+nameHTML(n)+(n.hidden?'<span class="hid-tag">скрытый</span>':'')+'</span>'+
+        '<span class="ftype">'+TYPE_LABEL[n.kind]+'</span>'+
+        '<span class="fsize">'+(n.kind==='folder'?'—':fmt(n.size))+'</span>';
+      list.appendChild(r);
+    });
+  }
+  renderDetails();
+  const left=state.drives.filter(x=>!x.sorted);
+  $('#footMeta').textContent='№'+d.num+' · '+d.brand+' · осталось '+state.remaining;
+  $('#prevDrive').disabled=$('#nextDrive').disabled=left.length<2;
+}
+function renderDetails(){
+  const box=$('#details');
+  const n=insp.view.find(x=>x.name===insp.selName);
+  if(!n){box.innerHTML='<div class="det-empty">Кликни файл — покажу свойства.<br>Двойной клик по папке — открыть её.<br><br>Не забудь про тумблер <b>«Скрытые элементы»</b> 👆</div>';return;}
+  const chips=[];
+  if(n.hidden)chips.push('<span class="chip warn">Скрытый</span>');
+  if(n.system)chips.push('<span class="chip info">Системный</span>');
+  if(!n.hidden&&!n.system)chips.push('<span class="chip mut">Архивный</span>');
+  if(n.kind==='lnk')chips.push('<span class="chip bad">Размер = объём флешки</span>');
+  if(n.kind==='exe'){
+    if(n.pub)chips.push('<span class="chip ok">Подпись: действительная</span>');
+    else chips.push('<span class="chip bad">Подпись: отсутствует</span>');
+  }
+  let rows='<div class="det-row"><span>Тип</span><b>'+TYPE_LABEL[n.kind]+'</b></div>';
+  rows+='<div class="det-row"><span>Размер</span><b>'+(n.kind==='folder'?(n.children?n.children.length+' '+plural(n.children.length,'объект','объекта','объектов'):'0 объектов'):fmt(n.size))+'</b></div>';
+  if(n.name.trim()==='')rows+='<div class="det-row"><span>Имя</span><b>пробел « »</b></div>';
+  if(n.kind==='exe')rows+='<div class="det-row"><span>Изготовитель</span><b>'+(n.pub?esc(n.pub):'—')+'</b></div>';
+  let target='';
+  if(n.target)target='<div class="det-target">'+esc(n.target)+'</div>';
+  let note=n.note?'<p class="det-note">'+esc(n.note)+'</p>':'';
+  let openBtn='';
+  if(n.kind==='folder'){const idx=insp.view.indexOf(n);openBtn='<button class="det-open" data-open="'+idx+'">📂 Открыть папку</button>';}
+  box.innerHTML='<div class="det-head"><svg class="ic"><use href="#'+iconFor(n)+'"/></svg><div><div class="det-name">'+nameHTML(n)+'</div><div class="det-kind">'+TYPE_LABEL[n.kind]+'</div></div></div>'+
+    '<div class="det-chips">'+chips.join('')+'</div>'+rows+target+note+openBtn;
+}
+function selectRow(i){
+  const n=insp.view[i]; if(!n)return;
+  insp.selName=n.name;
+  $('#fileList').querySelectorAll('.frow').forEach(r=>r.classList.toggle('sel',+r.dataset.i===i));
+  renderDetails(); SND.tick();
+}
+function openFolder(i){
+  const n=insp.view[i]; if(!n||n.kind!=='folder')return;
+  insp.path.push(n); insp.selName=null; insp.lastIdx=-1;
+  renderInspector(); SND.click();
+}
+function navDrive(dir){
+  const left=state.drives.filter(x=>!x.sorted);
+  if(left.length<2||!insp.cur)return;
+  let idx=left.findIndex(x=>x.id===insp.cur.id);
+  if(idx<0)idx=0; else idx=(idx+dir+left.length)%left.length;
+  openInspector(left[idx].id);
+}
+
+/* ================= ОВЕРЛЕИ ================= */
+const OVS=['inspectorOv','articleOv','helpOv','endOv'];
+function anyOpen(){return OVS.some(id=>$('#'+id).classList.contains('open'));}
+function syncLock(){
+  const open=anyOpen();
+  document.body.classList.toggle('ov-lock',open);
+  const st=$('#stage'); st.inert=open;
+  if(open)st.setAttribute('aria-hidden','true');else st.removeAttribute('aria-hidden');
+}
+function openOverlay(ov){
+  OVS.forEach(id=>{const o=$('#'+id);if(o!==ov)o.classList.remove('open');});
+  ov.classList.add('open'); syncLock();
+}
+function closeOverlay(ov){ov.classList.remove('open');syncLock();}
+function closeTop(){
+  for(const id of OVS){const o=$('#'+id);if(o.classList.contains('open')){closeOverlay(o);if(id==='inspectorOv')focusTable();return true;}}
+  return false;
+}
+function focusTable(){const d=$('#drives .drive');if(d)d.focus();}
+
+/* ================= СОРТИРОВКА ================= */
+function boxOf(kind){return kind==='infected'?$('#boxInfected'):$('#boxHealthy');}
+function flyToBox(srcRect,d,box,ok){
+  const mouth=box.querySelector('.box-mouth').getBoundingClientRect();
+  const g=document.createElement('div');
+  g.className='fly-ghost drive';
+  g.style.cssText='left:'+srcRect.left+'px;top:'+srcRect.top+'px;width:'+Math.max(srcRect.width,110)+'px;--c1:'+d.c1+';--c2:'+d.c2+';--ac:'+d.ac+';--rot:0deg;--dx:0px;--dy:0px;';
+  g.innerHTML=driveHTML(d);
+  document.body.appendChild(g);
+  const gr=g.getBoundingClientRect();
+  const dx=mouth.left+mouth.width/2-(gr.left+gr.width/2);
+  const dy=mouth.top+mouth.height/2-(gr.top+gr.height/2);
+  const done=()=>{g.remove();boxReact(box,ok);};
+  if(g.animate&&!RM){
+    g.animate([
+      {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},
+      {transform:'translate('+dx+'px,'+dy+'px) scale(.22) rotate('+(ok?20:-16)+'deg)',opacity:.15}
+    ],{duration:520,easing:'cubic-bezier(.45,-0.05,.7,.4)'}).onfinish=done;
+  }else done();
+}
+function boxReact(box,ok){
+  const cnt=box.querySelector('.box-count');
+  cnt.textContent=+cnt.textContent+1;
+  cnt.classList.remove('pop');void cnt.offsetWidth;cnt.classList.add('pop');
+  box.classList.remove('gulp','flash-ok','flash-bad');void box.offsetWidth;
+  box.classList.add('gulp',ok?'flash-ok':'flash-bad');
+  const fl=document.createElement('span');
+  fl.className='float-score '+(ok?'ok':'bad'); fl.textContent=ok?'+100':'−50';
+  fl.addEventListener('animationend',()=>fl.remove());
+  box.appendChild(fl);
+  const m=box.querySelector('.box-mouth').getBoundingClientRect();
+  FX.burst(m.left+m.width/2,m.top+m.height/2,ok?'good':'bad');
+  if(ok)SND.good();else SND.bad();
+}
+function sortDrive(id,choice,srcRect){
+  const d=state.drives.find(x=>x.id===id);
+  if(!d||d.sorted||state.gameOver)return;
+  d.sorted=true;
+  const ok=(choice==='infected')===d.infected;
+  if(ok){state.correct++;state.score+=100;}
+  else{
+    state.wrong++;state.score=Math.max(0,state.score-50);
+    state.mistakes.push({num:d.num,brand:d.brand,cap:d.cap,chose:choice==='infected'?'Заражённые':'Здоровые',actual:d.infected,why:d.evShort});
+    if(!RM){const st=$('#stage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake');}
+  }
+  state.remaining--;
+  const el=driveEl(id);
+  let rect=srcRect;
+  if(el){
+    if(!rect)rect=el.getBoundingClientRect();
+    const slot=document.createElement('div');
+    slot.className='slot';
+    slot.innerHTML='<span class="slot-mark '+(ok?'ok':'bad')+'">'+(ok?'✓':'✕')+'</span><span class="slot-num">№'+d.num+'</span>';
+    el.replaceWith(slot);
+  }
+  flyToBox(rect||{left:innerWidth/2-60,top:innerHeight/2,width:130},d,boxOf(choice),ok);
+  updateHUD();
+  const title=ok?'Верно! +100':'Ошибка −50';
+  const body=(d.infected?'Флешка №'+d.num+' заражена: ':'Флешка №'+d.num+' чистая: ')+d.evidence;
+  toast(ok?'ok':'bad',title,body);
+  // проводник: перейти к следующей или закрыть
+  if($('#inspectorOv').classList.contains('open')&&insp.cur&&insp.cur.id===id){
+    const left=state.drives.filter(x=>!x.sorted);
+    if(left.length){
+      const next=left.find(x=>x.num>d.num)||left[0];
+      openInspector(next.id);
+    }else closeOverlay($('#inspectorOv'));
+  }
+  if(state.remaining===0){
+    state.gameOver=true;
+    clearTimeout(endTimer);
+    endTimer=setTimeout(showEnd,950);
+  }
+}
+
+/* ================= ФИНАЛ ================= */
+function tween(el,to){
+  const from=0,t0=performance.now(),dur=650;
+  function step(t){
+    const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+    el.textContent=Math.round(from+(to-from)*e);
+    if(k<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function showEnd(){
+  const perfect=state.correct===10;
+  if(perfect)state.score+=200;
+  updateHUD();
+  tween($('#stCorrect'),state.correct);tween($('#stWrong'),state.wrong);tween($('#stScore'),state.score);
+  $('#endAcc').textContent='Точность: '+(state.correct*10)+'% · проверено 10 флешек';
+  const stamp=$('#endStamp');
+  stamp.className='stamp '+(state.correct>=8?'g':state.correct>=5?'a':'r');
+  stamp.textContent=perfect?'ЧИСТО':'ПРОВЕРЕНО';
+  $('#endBonus').hidden=!perfect;
+  const R=state.correct===10?['Эксперт кибербезопасности','Ни одна «мина» не ушла со стола. Корпус №3 может спать спокойно.']
+    :state.correct>=8?['Старший техник сервисного центра','Почти идеально — лишь пара ярлыков моргнула мимо глаз.']
+    :state.correct>=6?['Уверенный лаборант','База есть. Включай скрытые элементы почаще — там прячется главное.']
+    :state.correct>=4?['Стажёр с потенциалом','Половина «мин» обезврежена. Перечитай листок с новостью — и попробуй снова.']
+    :['Флешки в опасности','Вирус ярлыков гуляет дальше. Загляни в подсказку на стикере — и в бой!'];
+  $('#endRank').textContent=R[0];$('#endFlavor').textContent=R[1];
+  const mw=$('#endMistakes'),ml=$('#mistList');
+  ml.innerHTML='';
+  if(state.mistakes.length){
+    mw.hidden=false;
+    state.mistakes.forEach(m=>{
+      const div=document.createElement('div');div.className='mist';
+      div.innerHTML='<b>№'+m.num+' · '+esc(m.brand)+' '+m.cap+' ГБ</b> → «'+esc(m.chose)+'». На деле: '+esc(m.why)+'.';
+      ml.appendChild(div);
+    });
+  }else mw.hidden=true;
+  openOverlay($('#endOv'));
+  $('#btnAgain').focus();
+  SND.finish();
+  if(perfect){SND.perfect();FX.confetti();}
+}
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+function init(first){
+  clearTimeout(endTimer);
+  document.querySelectorAll('.drag-ghost,.fly-ghost').forEach(g=>g.remove());
+  session=null;justDragged=false;
+  const snd=state.sound;
+  state={drives:genGame(),score:0,correct:0,wrong:0,remaining:10,mistakes:[],sound:snd,firstOpen:false,gameOver:false};
+  insp.cur=null;
+  OVS.forEach(id=>$('#'+id).classList.remove('open'));syncLock();
+  renderDrives();
+  ['boxHealthy','boxInfected'].forEach(id=>{
+    const b=$('#'+id);b.classList.remove('gulp','flash-ok','flash-bad','drop-hot','drop-ready');
+    b.querySelectorAll('.float-score').forEach(x=>x.remove());
+  });
+  $('#cntHealthy').textContent='0';$('#cntInfected').textContent='0';
+  $('#hudScore').textContent='0';$('#hudLeft').textContent='10';$('#ledLeft').classList.remove('low');
+  if(first)setTimeout(()=>toast('info','Добро пожаловать в ауд. 321','Осмотри 10 флешек: клик открывает содержимое. Сортируй кнопками в проводнике или перетаскивай в коробки.'),900);
+  else toast('info','Новая партия','10 флешек уже на столе — содержимое полностью перемешано.');
+}
+
+/* ================= DRAG & DROP ================= */
+function onDown(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  const el=e.target.closest('.drive');
+  if(!el||state.gameOver||session)return;
+  const r=el.getBoundingClientRect();
+  session={id:+el.dataset.id,el,rect:r,sx:e.clientX,sy:e.clientY,offX:e.clientX-r.left,offY:e.clientY-r.top,ghost:null,dragging:false,pid:e.pointerId,hot:null};
+}
+function startDrag(){
+  const s=session;
+  const g=s.el.cloneNode(true);
+  g.classList.add('drag-ghost');g.classList.remove('coach');
+  g.style.position='fixed';g.style.left=s.rect.left+'px';g.style.top=s.rect.top+'px';
+  g.style.width=s.rect.width+'px';g.style.margin='0';
+  document.body.appendChild(g);
+  s.ghost=g;s.dragging=true;
+  s.el.classList.add('dragging');
+  $('#boxHealthy').classList.add('drop-ready');$('#boxInfected').classList.add('drop-ready');
+  SND.pickup();
+}
+function onMove(e){
+  if(!session||e.pointerId!==session.pid)return;
+  const s=session;
+  if(!s.dragging){
+    if(Math.hypot(e.clientX-s.sx,e.clientY-s.sy)<7)return;
+    startDrag();
+  }
+  e.preventDefault();
+  s.ghost.style.transform='translate3d('+(e.clientX-s.offX-s.rect.left)+'px,'+(e.clientY-s.offY-s.rect.top)+'px,0) rotate(-4deg) scale(1.06)';
+  s.hot=null;
+  [['healthy',$('#boxHealthy')],['infected',$('#boxInfected')]].forEach(([kind,b])=>{
+    const r=b.getBoundingClientRect();
+    const hot=e.clientX>r.left-8&&e.clientX<r.right+8&&e.clientY>r.top-10&&e.clientY<r.bottom+8;
+    b.classList.toggle('drop-hot',hot);
+    if(hot)s.hot=kind;
+  });
+}
+function endSession(s){
+  $('#boxHealthy').classList.remove('drop-ready','drop-hot');
+  $('#boxInfected').classList.remove('drop-ready','drop-hot');
+  s.el.classList.remove('dragging');
+}
+function onUp(e){
+  if(!session||e.pointerId!==session.pid)return;
+  const s=session;session=null;
+  if(!s.dragging){openInspector(s.id);return;}
+  justDragged=true;setTimeout(()=>justDragged=false,60);
+  const gr=s.ghost.getBoundingClientRect();
+  if(s.hot){
+    s.ghost.remove();endSession(s);
+    sortDrive(s.id,s.hot,gr);
+  }else{
+    endSession(s);
+    const g=s.ghost;
+    const back=()=>{g.remove();};
+    if(g.animate&&!RM){
+      g.animate([{transform:g.style.transform},{transform:'translate(0,0) rotate(0deg) scale(1)'}],
+        {duration:240,easing:'cubic-bezier(.3,.9,.4,1)'}).onfinish=back;
+    }else back();
+    SND.click();
+  }
+}
+function onCancel(e){
+  if(!session||e.pointerId!==session.pid)return;
+  const s=session;session=null;
+  if(s.ghost)s.ghost.remove();
+  endSession(s);
+}
+
+/* ================= FX: ПЫЛЬ / ИСКРЫ / КОНФЕТТИ ================= */
+const FX={
+  cv:null,ctx:null,w:0,h:0,motes:[],parts:[],last:0,
+  colors:['#43c963','#ffb020','#3aa0ff','#ff4438','#e2ba7c','#6fe3ff'],
+  init(){
+    this.cv=$('#fx');this.ctx=this.cv.getContext('2d');
+    this.resize();addEventListener('resize',()=>this.resize());
+    this.last=performance.now();
+    const tick=t=>{requestAnimationFrame(tick);this.frame(t);};
+    requestAnimationFrame(tick);
+  },
+  resize(){
+    const dpr=Math.min(devicePixelRatio||1,1.75);
+    this.w=innerWidth;this.h=innerHeight;
+    this.cv.width=this.w*dpr;this.cv.height=this.h*dpr;
+    this.cv.style.width=this.w+'px';this.cv.style.height=this.h+'px';
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.max(22,Math.min(52,Math.round(this.w*this.h/28000)));
+    this.motes=Array.from({length:n},()=>({x:rnd(0,this.w),y:rnd(0,this.h),r:rnd(.6,2.1),vx:rnd(2,9),vy:rnd(-9,-3),ph:rnd(0,6.28),tw:rnd(.6,1.6)}));
+  },
+  burst(x,y,kind){
+    const n=kind==='good'?16:11;
+    for(let i=0;i<n;i++){
+      const a=rnd(-Math.PI,0)+rnd(-.4,.4),sp=rnd(90,kind==='good'?330:230);
+      this.parts.push({shape:'spark',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:340,life:rnd(.4,.8),t:0,
+        size:rnd(1.6,3.4),color:kind==='good'?pick(['#43c963','#ffb020','#f4e7cf']):pick(['#ff4438','#ff8a70'])});
+    }
+  },
+  confetti(){
+    for(let i=0;i<130;i++){
+      this.parts.push({shape:'conf',x:rnd(0,this.w),y:rnd(-140,-10),vx:rnd(-60,60),vy:rnd(40,150),g:420,
+        life:rnd(1.8,3),t:0,size:rnd(4,8),rot:rnd(0,6.28),vr:rnd(-7,7),color:pick(this.colors),delay:rnd(0,.7)});
+    }
+  },
+  frame(t){
+    const dt=Math.min(.05,(t-this.last)/1000);this.last=t;
+    if(document.hidden)return;
+    const c=this.ctx;c.clearRect(0,0,this.w,this.h);
+    // пылинки в свете лампы
+    const slow=RM?.25:1;
+    for(const m of this.motes){
+      m.x+=m.vx*dt*slow;m.y+=m.vy*dt*slow;m.ph+=dt*m.tw;
+      if(m.x>this.w+4)m.x=-4;if(m.y<-4)m.y=this.h+4;
+      const lamp=Math.max(.2,Math.min(1.15,1.5-(m.x/this.w*.85+m.y/this.h*.7)));
+      const a=(.16+.3*(0.5+0.5*Math.sin(m.ph)))*lamp;
+      c.globalAlpha=a;c.fillStyle='#ffe0a8';
+      c.beginPath();c.arc(m.x,m.y,m.r,0,6.283);c.fill();
+    }
+    // частицы событий
+    for(let i=this.parts.length-1;i>=0;i--){
+      const p=this.parts[i];
+      if(p.delay>0){p.delay-=dt;continue;}
+      p.t+=dt;
+      if(p.t>=p.life){this.parts.splice(i,1);continue;}
+      p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      const k=1-p.t/p.life;
+      if(p.shape==='spark'){
+        c.globalAlpha=k;c.fillStyle=p.color;
+        c.beginPath();c.arc(p.x,p.y,p.size*k+.4,0,6.283);c.fill();
+      }else{
+        p.rot+=p.vr*dt;p.vx*=(1-.6*dt);
+        c.globalAlpha=Math.min(1,k*2);c.fillStyle=p.color;
+        c.save();c.translate(p.x,p.y);c.rotate(p.rot);
+        c.fillRect(-p.size/2,-p.size/3.2,p.size,p.size/1.6);c.restore();
+      }
+    }
+    c.globalAlpha=1;
+  }
+};
+
+/* ================= ПРИВЯЗКА СОБЫТИЙ ================= */
+function toggleSound(){
+  state.sound=!state.sound;
+  if(master)master.gain.value=state.sound?0.5:0;
+  $('#sndIco').innerHTML='<use href="#'+(state.sound?'i-snd-on':'i-snd-off')+'"/>';
+  $('#sndLbl').textContent=state.sound?'Звук':'Тихо';
+  $('#btnSound').classList.toggle('off',!state.sound);
+  $('#btnSound').setAttribute('aria-pressed',state.sound);
+  if(state.sound)SND.click();
+}
+function bindUI(){
+  const drives=$('#drives');
+  drives.addEventListener('pointerdown',onDown);
+  addEventListener('pointermove',onMove,{passive:false});
+  addEventListener('pointerup',onUp);
+  addEventListener('pointercancel',onCancel);
+  drives.addEventListener('click',e=>{
+    if(justDragged)return;
+    if(e.detail===0){const el=e.target.closest('.drive');if(el)openInspector(+el.dataset.id);}
+  });
+  drives.addEventListener('contextmenu',e=>e.preventDefault());
+
+  $('#btnSound').addEventListener('click',toggleSound);
+  $('#btnRestart').addEventListener('click',()=>{SND.click();init(false);});
+  $('#btnHelp').addEventListener('click',()=>{SND.paper();openOverlay($('#helpOv'));$('#btnHelpGo').focus();});
+  $('#helpClose').addEventListener('click',()=>closeOverlay($('#helpOv')));
+  $('#btnHelpGo').addEventListener('click',()=>{SND.click();closeOverlay($('#helpOv'));focusTable();});
+
+  const paper=$('#paper');
+  const openPaper=()=>{SND.paper();openOverlay($('#articleOv'));$('#articleClose').focus();};
+  paper.addEventListener('click',openPaper);
+  paper.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPaper();}});
+  $('#articleClose').addEventListener('click',()=>closeOverlay($('#articleOv')));
+
+  $('#winClose').addEventListener('click',()=>{SND.click();closeOverlay($('#inspectorOv'));focusTable();});
+  $('#navBack').addEventListener('click',()=>{if(insp.path.length>1){insp.path.pop();insp.selName=null;renderInspector();SND.click();}});
+  $('#crumbs').addEventListener('click',e=>{
+    const b=e.target.closest('.crumb');if(!b)return;
+    insp.path=insp.path.slice(0,+b.dataset.depth+1);insp.selName=null;renderInspector();SND.click();
+  });
+  $('#hiddenToggle').addEventListener('change',()=>{renderInspector();SND.toggle();});
+  $('#fileList').addEventListener('click',e=>{
+    const r=e.target.closest('.frow');if(!r)return;
+    const i=+r.dataset.i,n=insp.view[i];if(!n)return;
+    const now=performance.now();
+    if(n.kind==='folder'&&insp.lastIdx===i&&now-insp.lastT<350){insp.lastIdx=-1;openFolder(i);return;}
+    insp.lastIdx=i;insp.lastT=now;selectRow(i);
+  });
+  $('#details').addEventListener('click',e=>{
+    const b=e.target.closest('[data-open]');if(b)openFolder(+b.dataset.open);
+  });
+  $('#prevDrive').addEventListener('click',()=>navDrive(-1));
+  $('#nextDrive').addEventListener('click',()=>navDrive(1));
+  const sortFromWin=kind=>{
+    if(!insp.cur)return;
+    const r=$('#inspectorOv .win').getBoundingClientRect();
+    sortDrive(insp.cur.id,kind,{left:r.left+r.width/2-65,top:r.top+30,width:130});
+  };
+  $('#btnHealthy').addEventListener('click',()=>sortFromWin('healthy'));
+  $('#btnInfected').addEventListener('click',()=>sortFromWin('infected'));
+
+  $('#btnAgain').addEventListener('click',()=>{SND.click();init(false);});
+  $('#btnDesk').addEventListener('click',()=>{
+    closeOverlay($('#endOv'));SND.click();
+    toast('info','Стол проверен','Нажми «Заново» вверху, чтобы получить новую партию флешек.');
+  });
+
+  OVS.forEach(id=>{
+    const ov=$('#'+id);
+    ov.addEventListener('pointerdown',e=>{if(e.target===ov){closeOverlay(ov);if(id==='inspectorOv')focusTable();}});
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(e.code==='KeyM'&&!e.repeat){toggleSound();return;}
+    if(e.key==='Escape'){closeTop();return;}
+    if($('#inspectorOv').classList.contains('open')){
+      if(e.code==='KeyH'&&!e.repeat){const t=$('#hiddenToggle');t.checked=!t.checked;renderInspector();SND.toggle();}
+      else if(e.key==='ArrowLeft'){e.preventDefault();navDrive(-1);}
+      else if(e.key==='ArrowRight'){e.preventDefault();navDrive(1);}
+    }
+  });
+
+  // редкое мигание светодиодов на флешках — стол «живой»
+  setInterval(()=>{
+    if(document.hidden||RM)return;
+    const list=$('#drives').querySelectorAll('.drive:not(.dragging)');
+    if(!list.length)return;
+    const d=list[Math.floor(Math.random()*list.length)];
+    d.classList.add('blink');setTimeout(()=>d.classList.remove('blink'),750);
+  },2300);
+}
+
+/* ================= СТАРТ ================= */
+buildArticle();
+bindUI();
+init(true);
+FX.init();
+</script>
+</body>
+</html>
